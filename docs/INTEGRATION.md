@@ -67,11 +67,14 @@ When a new bundle drops, read `meta.json` first. It tells you everything that sh
 
 ```python
 import json
+
 meta = json.loads(open("dist/srd_5_1/meta.json").read())
 
-builder_version = meta["build"]["builder_version"]   # e.g. "0.24.0"
-datasets        = meta["datasets"]                   # {"monsters": {"file": "monsters.json", "count": 317, "status": "complete"}, ...}
-schemas         = meta["schemas"]                    # {"monster": "2.0.0", ...}
+builder_version = meta["build"]["builder_version"]  # e.g. "0.24.0"
+datasets = meta[
+    "datasets"
+]  # {"monsters": {"file": "monsters.json", "count": 317, "status": "complete"}, ...}
+schemas = meta["schemas"]  # {"monster": "2.0.0", ...}
 ```
 
 **Use `datasets` for sanity checks and discovery.** Each entry has `{file, count, status}`. Don't hard-code per-dataset counts in your loader — iterate the manifest and compare against what you actually parsed. If we add a dataset in a future release, your loader picks it up automatically.
@@ -172,11 +175,11 @@ Every dataset ships with a corresponding JSON Schema under `schemas/`. To valida
 import json
 import jsonschema
 
-meta    = json.loads(open("dist/srd_5_1/meta.json").read())
+meta = json.loads(open("dist/srd_5_1/meta.json").read())
 dataset = "monsters"
 
-schema  = json.loads(open(f"dist/srd_5_1/schemas/monster.schema.json").read())
-data    = json.loads(open(f"dist/srd_5_1/{meta['datasets'][dataset]['file']}").read())
+schema = json.loads(open(f"dist/srd_5_1/schemas/monster.schema.json").read())
+data = json.loads(open(f"dist/srd_5_1/{meta['datasets'][dataset]['file']}").read())
 
 jsonschema.validate(instance=data, schema=schema)
 ```

@@ -131,7 +131,7 @@ PDF  ─►  text extraction  ─►  raw JSON (verbatim blocks)
   - 706 → 707 tests passing (+1 consistency test). Empirically verified: temp-edited pyproject to `0.38.0-test`, ran `python -c "import srd_builder; print(srd_builder.__version__)"` with no reinstall, got `0.38.0-test`.
 - 🟢 **v0.39.0 (2026-06-22)** — Blackmoor's v0.38.1 consumer review closed in a single release (9 findings, no piecemeal handoff).
   - **Data: 6 dangling table cross-references resolved.** `classes` and `lineages` records reference `table:proficiency_bonus`, `table:spell_slots_full_caster`, `table:paladin_spell_slots`, `table:ranger_spell_slots`, `table:warlock_spell_slots`, and `table:draconic_ancestry` — none of which existed in `tables.json` (35 tables shipped). New module `src/srd_builder/postprocess/derive_reference_tables.py` derives the 5 spell-slot/proficiency-bonus tables from already-extracted class progressions (pure transformation, no PDF re-extraction) and hand-curates `table:draconic_ancestry` (PROVENANCE entry: `pdf_missing` — the table exists on PDF page 5 but is not yet wired into `TARGET_TABLES`). All 6 go through the standard `clean_records` + sort + envelope pipeline. Table count 35 → 41; total bundle items 1,687 → 1,693.
-  - **Indexing: `index.json` math fixed.** `stats.total_entities` was computed by re-summing a subset of `entities` after each dataset was added, which silently dropped `creatures`, `npcs`, and (since it was never a parameter) `weapon_properties`. Refactored to one final sum: `sum(len(bucket) for bucket in entities.values())`. Added `weapon_properties` as the 16th positional parameter to `build_indexes()`.
+   - **Indexing: `index.json` math fixed.** `stats.total_entities` was computed by re-summing a subset of `entities` after each dataset was added, which silently dropped `creatures`, `npcs`, and (since it was never a parameter) `weapon_properties`. Refactored to one final sum: `sum(len(bucket) for bucket in entities.values())`. Dataset-specific index inputs now use a keyword-only mapping, so adding a dataset does not expand the positional API.
   - **Indexing: `by_name_all` siblings on `features` and `rules`.** Existing scalar `by_name: dict[str, str]` is first-write-wins — when a display name resolves to multiple IDs (85 collisions in features, 17 in rules) consumers silently got just one. New sibling `by_name_all: dict[str, list[str]]` exposes the full ID list. Scalar `by_name` kept for backwards compatibility.
   - **Envelope: `meta.schema.json` 1.0.0 → 1.1.0.** Top-level `additionalProperties: false` + explicit `allOf` `not` block rejecting the retired manifest keys (`files`, `inventory`, `extraction_status`). `build` subobject closed to `{pdf_hash}` only — `extracted_at` removed from the schema (was never deterministic; build is reproducible from `pdf_hash`).
   - **Compatibility: `docs/COMPATIBILITY.md` now ships inside the bundle.** New "Pre-1.0 status" section documents four carve-outs: bundle artifact relocations + envelope-shape tightenings are MINOR pre-1.0; manifest renames + removing required schema fields remain MAJOR. All carve-outs expire at v1.0.0. Bundle README's "Plus:" block rewritten to describe `build_report.json` as an *adjacent* artifact at `dist/build_report.json` (moved out of bundle in v0.38.0) rather than implying it ships inside `dist/srd_5_1/`.
@@ -354,7 +354,7 @@ All references use display strings only:
 def validate_references(entity_data, reference_ids):
     """Verify all type_id references exist in target datasets."""
     for ref_id in reference_ids:
-        if ref_id not in index['by_id']:
+        if ref_id not in index["by_id"]:
             warnings.warn(f"Broken reference: {ref_id}")
 ```
 
@@ -2318,11 +2318,13 @@ TEXT_PARSED_TABLES = {
     "experience_by_cr": {"parser": "parse_experience_by_cr_table", "pages": [258]}
 }
 
+
 # text_table_parser.py - Everything hardcoded
 def parse_experience_by_cr_table(pdf_path, pages):
     left_words = [w for w in words if w[0] < 130 and 445 <= w[1] <= 665]  # MAGIC NUMBERS
     headers = ["Challenge Rating", "XP"]  # HARDCODED
-    if cr == "0" and "or" in words_list: ...  # HARDCODED LOGIC
+    if cr == "0" and "or" in words_list:
+        ...  # HARDCODED LOGIC
 ```
 
 **After:**
@@ -2334,9 +2336,10 @@ TABLES = {
         "regions": [...],  # Coordinates in config
         "headers": [...],  # Headers in config
         "transformations": {...},  # Logic in config
-        "special_cases": [...]  # Rules in config
+        "special_cases": [...],  # Rules in config
     }
 }
+
 
 # patterns.py - Generic engine
 def _extract_split_column(config):  # Reads ALL parameters from config

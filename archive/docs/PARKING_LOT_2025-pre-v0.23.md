@@ -1024,13 +1024,15 @@ JSON output files have inconsistent field ordering:
 ```python
 def ordered_meta(*, source, ruleset_version, license, build, **kwargs):
     """Generate meta.json with consistent field ordering."""
-    return OrderedDict([
-        ("source", source),
-        ("ruleset_version", ruleset_version),
-        ("license", license),
-        ("build", build),
-        *kwargs.items()
-    ])
+    return OrderedDict(
+        [
+            ("source", source),
+            ("ruleset_version", ruleset_version),
+            ("license", license),
+            ("build", build),
+            *kwargs.items(),
+        ]
+    )
 ```
 
 **Phase 5: Use `json.dumps(sort_keys=True)` Strategically**

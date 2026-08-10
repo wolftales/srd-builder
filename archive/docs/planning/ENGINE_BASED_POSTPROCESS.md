@@ -175,6 +175,7 @@ import yaml
 from pathlib import Path
 from typing import Any
 
+
 def load_dataset_config(dataset_name: str, version: str = "v5_1") -> dict[str, Any]:
     """Load YAML config for a dataset."""
     config_path = Path(f"configs/datasets/{version}/{dataset_name}.yaml")
@@ -187,10 +188,8 @@ def load_dataset_config(dataset_name: str, version: str = "v5_1") -> dict[str, A
 ```python
 # src/srd_builder/postprocess/engine.py
 
-def clean_record(
-    record: dict[str, Any],
-    config: RecordConfig
-) -> dict[str, Any]:
+
+def clean_record(record: dict[str, Any], config: RecordConfig) -> dict[str, Any]:
     """
     Generic record normalization engine.
 
@@ -234,10 +233,7 @@ def clean_record(
     return record
 
 
-def clean_records(
-    records: list[dict[str, Any]],
-    dataset_name: str
-) -> list[dict[str, Any]]:
+def clean_records(records: list[dict[str, Any]], dataset_name: str) -> list[dict[str, Any]]:
     """Convenience wrapper for batch processing."""
     config = DATASET_CONFIGS[dataset_name]
     return [clean_record(r, config) for r in records]
@@ -250,6 +246,7 @@ def clean_records(
 def clean_monster_record(monster: dict) -> dict:
     return clean_record(monster, DATASET_CONFIGS["monster"])
 
+
 def clean_spell_record(spell: dict) -> dict:
     return clean_record(spell, DATASET_CONFIGS["spell"])
 ```
@@ -260,14 +257,17 @@ def clean_spell_record(spell: dict) -> dict:
 ```python
 # BEFORE (v0.18.0):
 from srd_builder.postprocess import clean_monster_record
+
 processed_monsters = [clean_monster_record(m) for m in monsters]
 
 # AFTER (engine-based):
 from srd_builder.postprocess import clean_records
+
 processed_monsters = clean_records(monsters, "monster")
 
 # OR keep function names:
 from srd_builder.postprocess import clean_monster_record
+
 processed_monsters = [clean_monster_record(m) for m in monsters]
 ```
 
@@ -316,6 +316,8 @@ postprocess/
 ```python
 def test_clean_monster_record(): ...
 def test_clean_spell_record(): ...
+
+
 # ... 12 tests
 ```
 
@@ -524,7 +526,7 @@ MONSTER_SCHEMA = {
     "fields": {
         "description": {"type": "text", "polish": True},
         "actions": {"type": "array", "item_schema": {...}},
-    }
+    },
 }
 ```
 

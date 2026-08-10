@@ -10,7 +10,7 @@ authors = [
 ]
 keywords = ["srd", "dnd", "pathfinder", "ogl", "orc", "parser", "pdf", "json", "ruleset"]
 dependencies = [
-  "pymupdf>=1.27.0",
+  "pymupdf>=1.27.0,<1.28.0",
   "jsonschema>=4.25.0"
 ]
 

@@ -21,15 +21,15 @@ not enumerated here.
 
 ```python
 # v0.18.1
-manifest = meta["files"]                  # {"monsters": "monsters.json", ...}
-count    = len(json.load(open("monsters.json"))["monsters"])
-status   = meta["extraction_status"]["monsters"]
+manifest = meta["files"]  # {"monsters": "monsters.json", ...}
+count = len(json.load(open("monsters.json"))["monsters"])
+status = meta["extraction_status"]["monsters"]
 
 # v0.37.0
-manifest = meta["datasets"]               # {"monsters": {"file": "...", "count": N, "status": "..."}, ...}
-count    = manifest["monsters"]["count"]  # now in meta directly
-status   = manifest["monsters"]["status"]
-items    = json.load(open("monsters.json"))["items"]   # was ["monsters"] for 3 legacy datasets
+manifest = meta["datasets"]  # {"monsters": {"file": "...", "count": N, "status": "..."}, ...}
+count = manifest["monsters"]["count"]  # now in meta directly
+status = manifest["monsters"]["status"]
+items = json.load(open("monsters.json"))["items"]  # was ["monsters"] for 3 legacy datasets
 ```
 
 Every other consumer-facing change is enumerated below.

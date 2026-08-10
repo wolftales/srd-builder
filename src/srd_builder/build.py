@@ -430,21 +430,23 @@ def _write_datasets(  # noqa: PLR0913
 
     index_payload = build_indexes(
         processed_monsters,
-        processed_spells,
-        processed_equipment,
-        processed_magic_items,
-        processed_tables,
-        processed_lineages,
-        processed_classes,
-        processed_conditions,
-        processed_diseases,
-        processed_poisons,
-        processed_features,
-        processed_rules,
-        processed_damage_types,
-        processed_ability_scores,
-        processed_skills,
-        processed_weapon_properties,
+        datasets={
+            "spells": processed_spells,
+            "equipment": processed_equipment,
+            "magic_items": processed_magic_items,
+            "tables": processed_tables,
+            "lineages": processed_lineages,
+            "classes": processed_classes,
+            "conditions": processed_conditions,
+            "diseases": processed_diseases,
+            "poisons": processed_poisons,
+            "features": processed_features,
+            "rules": processed_rules,
+            "damage_types": processed_damage_types,
+            "ability_scores": processed_ability_scores,
+            "skills": processed_skills,
+            "weapon_properties": processed_weapon_properties,
+        },
     )
 
     # Build cross-reference indexes (v0.21.0 - Phase 2)
@@ -1190,6 +1192,7 @@ def build(  # noqa: C901
     # build_report.json lives outside the bundle directory so the bundle stays
     # byte-deterministic (build_report carries a timestamp). Consumers locate it
     # one level up from the dataset files.
+    (target_dir / "build_report.json").unlink(missing_ok=True)
     report_path = target_dir.parent / "build_report.json"
     report_path.write_text(report.to_json() + "\n", encoding="utf-8")
 

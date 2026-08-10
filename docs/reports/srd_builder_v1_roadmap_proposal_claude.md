@@ -152,12 +152,13 @@ Your v1.0 journey is primarily about **completing the reference graph**:
    ```python
    def test_pack_references_valid(equipment, packs):
        """All pack_contents.item_id must exist in equipment"""
-       equipment_ids = {item['id'] for item in equipment['items']}
+       equipment_ids = {item["id"] for item in equipment["items"]}
 
-       for pack in packs['items']:
-           for item_ref in pack.get('pack_contents', []):
-               assert item_ref['item_id'] in equipment_ids, \
+       for pack in packs["items"]:
+           for item_ref in pack.get("pack_contents", []):
+               assert item_ref["item_id"] in equipment_ids, (
                    f"{pack['name']}: {item_ref['item_id']} not found"
+               )
    ```
 
 **BLOCKER 3: Add Critical Validation Tests**
@@ -165,10 +166,12 @@ Your v1.0 journey is primarily about **completing the reference graph**:
 ```python
 # tests/test_data_integrity.py (NEW FILE)
 
+
 def test_no_empty_descriptions():
     """No dataset can have empty description/text fields"""
-    for spell in spells['items']:
-        assert spell.get('description'), f"{spell['name']} missing description"
+    for spell in spells["items"]:
+        assert spell.get("description"), f"{spell['name']} missing description"
+
 
 def test_cross_references_resolve():
     """All ID references must point to existing entities"""
@@ -552,17 +555,17 @@ def validate_cross_references(datasets, index):
     errors = []
 
     # Check monster innate spells
-    for monster in datasets['monsters']['items']:
-        if spells := monster.get('innate_spellcasting', {}).get('spells', []):
+    for monster in datasets["monsters"]["items"]:
+        if spells := monster.get("innate_spellcasting", {}).get("spells", []):
             for spell_ref in spells:
-                spell_id = spell_ref['spell_id']
-                if spell_id not in datasets['spells']['by_id']:
+                spell_id = spell_ref["spell_id"]
+                if spell_id not in datasets["spells"]["by_id"]:
                     errors.append(f"Dangling spell ref in {monster['id']}: {spell_id}")
 
     # Check class features
-    for cls in datasets['classes']['items']:
-        for feature_id in cls.get('features', []):
-            if feature_id not in datasets['features']['by_id']:
+    for cls in datasets["classes"]["items"]:
+        for feature_id in cls.get("features", []):
+            if feature_id not in datasets["features"]["by_id"]:
                 errors.append(f"Dangling feature ref in {cls['id']}: {feature_id}")
 
     return errors
@@ -590,9 +593,11 @@ def validate_cross_references(datasets, index):
 def test_madness_parsing():
     """Ensure madness effects are captured correctly"""
 
+
 # tests/test_parse_poisons.py (NEW)
 def test_poison_parsing():
     """Ensure poison effects are captured correctly"""
+
 
 # tests/test_table_indexer.py (expand coverage to 90%)
 def test_indexer_handles_all_categories():
@@ -730,14 +735,14 @@ spells = json.loads((data_dir / "spells.json").read_text())
 index = json.loads((data_dir / "index.json").read_text())
 
 # Query: All CR 10 monsters
-cr10 = [m for m in monsters['items'] if m['challenge_rating'] == '10']
+cr10 = [m for m in monsters["items"] if m["challenge_rating"] == "10"]
 
 # Query: Monsters that cast Darkness
-darkness_casters = index['cross_references']['monsters_casting_spell']['spell:darkness']
-monsters_list = [m for m in monsters['items'] if m['id'] in darkness_casters]
+darkness_casters = index["cross_references"]["monsters_casting_spell"]["spell:darkness"]
+monsters_list = [m for m in monsters["items"] if m["id"] in darkness_casters]
 
 # Query: All wizard spells
-wizard_spells = index['spells']['by_class']['wizard']
+wizard_spells = index["spells"]["by_class"]["wizard"]
 ```
 
 **JavaScript:**

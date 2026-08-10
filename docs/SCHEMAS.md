@@ -822,13 +822,13 @@ The schema was never updated to reflect this change, causing validation failures
 **Migration Example:**
 ```python
 # Old (v0.12.x and earlier)
-monsters = [m for m in data['items'] if m['id'].startswith('monster:')]
+monsters = [m for m in data["items"] if m["id"].startswith("monster:")]
 
 # New (v0.13.0+)
-all_creatures = data['items']  # All 317 creatures
-just_monsters = [m for m in data['items'] if m['id'].startswith('monster:')]  # 201
-just_creatures = [m for m in data['items'] if m['id'].startswith('creature:')]  # 95
-just_npcs = [m for m in data['items'] if m['id'].startswith('npc:')]  # 21
+all_creatures = data["items"]  # All 317 creatures
+just_monsters = [m for m in data["items"] if m["id"].startswith("monster:")]  # 201
+just_creatures = [m for m in data["items"] if m["id"].startswith("creature:")]  # 95
+just_npcs = [m for m in data["items"] if m["id"].startswith("npc:")]  # 21
 ```
 
 **References:**
