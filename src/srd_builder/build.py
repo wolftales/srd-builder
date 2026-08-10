@@ -1192,6 +1192,7 @@ def build(  # noqa: C901
     # build_report.json lives outside the bundle directory so the bundle stays
     # byte-deterministic (build_report carries a timestamp). Consumers locate it
     # one level up from the dataset files.
+    (target_dir / "build_report.json").unlink(missing_ok=True)
     report_path = target_dir.parent / "build_report.json"
     report_path.write_text(report.to_json() + "\n", encoding="utf-8")
 
