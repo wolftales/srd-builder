@@ -1,0 +1,398 @@
+{
+  "_meta": {
+    "ruleset": "srd_5_1",
+    "version": "0.22.1",
+    "created": "2025-12-30",
+    "last_updated": "2025-12-30",
+    "source": "D&D 5e System Reference Document v5.1",
+    "license": "CC-BY-4.0",
+    "description": "Common abbreviations, aliases, and canonical terminology for D&D 5e game mechanics. This lexicon provides reference data for game constants that may not be explicitly stated in PDF extraction.",
+    "provenance": "Compiled from SRD 5.1 and D&D 5e Basic Rules (public domain game mechanics under OGL)",
+    "changelog": [
+      {
+        "version": "0.22.1",
+        "date": "2025-12-30",
+        "changes": "Initial lexicon created from v0.22.0 hardcoded constants. Provides transparent reference for abbreviations and cross-dataset relationships."
+      }
+    ]
+  },
+  "ability_scores": {
+    "Strength": {
+      "canonical_name": "Strength",
+      "abbreviations": [
+        "STR",
+        "Str"
+      ],
+      "id": "ability:strength",
+      "aliases": [],
+      "description": "Measures bodily power, athletic training, and physical force"
+    },
+    "Dexterity": {
+      "canonical_name": "Dexterity",
+      "abbreviations": [
+        "DEX",
+        "Dex"
+      ],
+      "id": "ability:dexterity",
+      "aliases": [],
+      "description": "Measures agility, reflexes, and balance"
+    },
+    "Constitution": {
+      "canonical_name": "Constitution",
+      "abbreviations": [
+        "CON",
+        "Con"
+      ],
+      "id": "ability:constitution",
+      "aliases": [],
+      "description": "Measures health, stamina, and vital force"
+    },
+    "Intelligence": {
+      "canonical_name": "Intelligence",
+      "abbreviations": [
+        "INT",
+        "Int"
+      ],
+      "id": "ability:intelligence",
+      "aliases": [],
+      "description": "Measures mental acuity, reasoning, and memory"
+    },
+    "Wisdom": {
+      "canonical_name": "Wisdom",
+      "abbreviations": [
+        "WIS",
+        "Wis"
+      ],
+      "id": "ability:wisdom",
+      "aliases": [],
+      "description": "Measures perception, intuition, and awareness"
+    },
+    "Charisma": {
+      "canonical_name": "Charisma",
+      "abbreviations": [
+        "CHA",
+        "Cha"
+      ],
+      "id": "ability:charisma",
+      "aliases": [],
+      "description": "Measures force of personality, leadership, and charm"
+    }
+  },
+  "skills": {
+    "Acrobatics": {
+      "canonical_name": "Acrobatics",
+      "ability": "Dexterity",
+      "ability_id": "ability:dexterity",
+      "id": "skill:acrobatics",
+      "aliases": []
+    },
+    "Animal Handling": {
+      "canonical_name": "Animal Handling",
+      "ability": "Wisdom",
+      "ability_id": "ability:wisdom",
+      "id": "skill:animal_handling",
+      "aliases": [
+        "Handle Animal"
+      ]
+    },
+    "Arcana": {
+      "canonical_name": "Arcana",
+      "ability": "Intelligence",
+      "ability_id": "ability:intelligence",
+      "id": "skill:arcana",
+      "aliases": []
+    },
+    "Athletics": {
+      "canonical_name": "Athletics",
+      "ability": "Strength",
+      "ability_id": "ability:strength",
+      "id": "skill:athletics",
+      "aliases": []
+    },
+    "Deception": {
+      "canonical_name": "Deception",
+      "ability": "Charisma",
+      "ability_id": "ability:charisma",
+      "id": "skill:deception",
+      "aliases": [
+        "Bluff"
+      ]
+    },
+    "History": {
+      "canonical_name": "History",
+      "ability": "Intelligence",
+      "ability_id": "ability:intelligence",
+      "id": "skill:history",
+      "aliases": []
+    },
+    "Insight": {
+      "canonical_name": "Insight",
+      "ability": "Wisdom",
+      "ability_id": "ability:wisdom",
+      "id": "skill:insight",
+      "aliases": [
+        "Sense Motive"
+      ]
+    },
+    "Intimidation": {
+      "canonical_name": "Intimidation",
+      "ability": "Charisma",
+      "ability_id": "ability:charisma",
+      "id": "skill:intimidation",
+      "aliases": [
+        "Intimidate"
+      ]
+    },
+    "Investigation": {
+      "canonical_name": "Investigation",
+      "ability": "Intelligence",
+      "ability_id": "ability:intelligence",
+      "id": "skill:investigation",
+      "aliases": [
+        "Search"
+      ]
+    },
+    "Medicine": {
+      "canonical_name": "Medicine",
+      "ability": "Wisdom",
+      "ability_id": "ability:wisdom",
+      "id": "skill:medicine",
+      "aliases": [
+        "Heal"
+      ]
+    },
+    "Nature": {
+      "canonical_name": "Nature",
+      "ability": "Intelligence",
+      "ability_id": "ability:intelligence",
+      "id": "skill:nature",
+      "aliases": []
+    },
+    "Perception": {
+      "canonical_name": "Perception",
+      "ability": "Wisdom",
+      "ability_id": "ability:wisdom",
+      "id": "skill:perception",
+      "aliases": [
+        "Spot",
+        "Listen"
+      ]
+    },
+    "Performance": {
+      "canonical_name": "Performance",
+      "ability": "Charisma",
+      "ability_id": "ability:charisma",
+      "id": "skill:performance",
+      "aliases": [
+        "Perform"
+      ]
+    },
+    "Persuasion": {
+      "canonical_name": "Persuasion",
+      "ability": "Charisma",
+      "ability_id": "ability:charisma",
+      "id": "skill:persuasion",
+      "aliases": [
+        "Diplomacy"
+      ]
+    },
+    "Religion": {
+      "canonical_name": "Religion",
+      "ability": "Intelligence",
+      "ability_id": "ability:intelligence",
+      "id": "skill:religion",
+      "aliases": []
+    },
+    "Sleight of Hand": {
+      "canonical_name": "Sleight of Hand",
+      "ability": "Dexterity",
+      "ability_id": "ability:dexterity",
+      "id": "skill:sleight_of_hand",
+      "aliases": [
+        "Sleight of Hand",
+        "Pick Pocket"
+      ]
+    },
+    "Stealth": {
+      "canonical_name": "Stealth",
+      "ability": "Dexterity",
+      "ability_id": "ability:dexterity",
+      "id": "skill:stealth",
+      "aliases": [
+        "Hide",
+        "Move Silently"
+      ]
+    },
+    "Survival": {
+      "canonical_name": "Survival",
+      "ability": "Wisdom",
+      "ability_id": "ability:wisdom",
+      "id": "skill:survival",
+      "aliases": []
+    }
+  },
+  "damage_types": {
+    "Acid": {
+      "canonical_name": "Acid",
+      "id": "damage:acid",
+      "aliases": [
+        "acid damage"
+      ]
+    },
+    "Bludgeoning": {
+      "canonical_name": "Bludgeoning",
+      "id": "damage:bludgeoning",
+      "aliases": [
+        "bludgeoning damage",
+        "blunt"
+      ]
+    },
+    "Cold": {
+      "canonical_name": "Cold",
+      "id": "damage:cold",
+      "aliases": [
+        "cold damage",
+        "ice"
+      ]
+    },
+    "Fire": {
+      "canonical_name": "Fire",
+      "id": "damage:fire",
+      "aliases": [
+        "fire damage",
+        "flame"
+      ]
+    },
+    "Force": {
+      "canonical_name": "Force",
+      "id": "damage:force",
+      "aliases": [
+        "force damage"
+      ]
+    },
+    "Lightning": {
+      "canonical_name": "Lightning",
+      "id": "damage:lightning",
+      "aliases": [
+        "lightning damage",
+        "electricity",
+        "electric"
+      ]
+    },
+    "Necrotic": {
+      "canonical_name": "Necrotic",
+      "id": "damage:necrotic",
+      "aliases": [
+        "necrotic damage",
+        "negative energy"
+      ]
+    },
+    "Piercing": {
+      "canonical_name": "Piercing",
+      "id": "damage:piercing",
+      "aliases": [
+        "piercing damage"
+      ]
+    },
+    "Poison": {
+      "canonical_name": "Poison",
+      "id": "damage:poison",
+      "aliases": [
+        "poison damage"
+      ]
+    },
+    "Psychic": {
+      "canonical_name": "Psychic",
+      "id": "damage:psychic",
+      "aliases": [
+        "psychic damage",
+        "mental"
+      ]
+    },
+    "Radiant": {
+      "canonical_name": "Radiant",
+      "id": "damage:radiant",
+      "aliases": [
+        "radiant damage",
+        "positive energy"
+      ]
+    },
+    "Slashing": {
+      "canonical_name": "Slashing",
+      "id": "damage:slashing",
+      "aliases": [
+        "slashing damage"
+      ]
+    },
+    "Thunder": {
+      "canonical_name": "Thunder",
+      "id": "damage:thunder",
+      "aliases": [
+        "thunder damage",
+        "sonic"
+      ]
+    }
+  },
+  "weapon_properties": {
+    "Ammunition": {
+      "canonical_name": "Ammunition",
+      "id": "weapon_property:ammunition",
+      "aliases": []
+    },
+    "Finesse": {
+      "canonical_name": "Finesse",
+      "id": "weapon_property:finesse",
+      "aliases": []
+    },
+    "Heavy": {
+      "canonical_name": "Heavy",
+      "id": "weapon_property:heavy",
+      "aliases": []
+    },
+    "Light": {
+      "canonical_name": "Light",
+      "id": "weapon_property:light",
+      "aliases": []
+    },
+    "Loading": {
+      "canonical_name": "Loading",
+      "id": "weapon_property:loading",
+      "aliases": []
+    },
+    "Range": {
+      "canonical_name": "Range",
+      "id": "weapon_property:range",
+      "aliases": [
+        "Ranged"
+      ]
+    },
+    "Reach": {
+      "canonical_name": "Reach",
+      "id": "weapon_property:reach",
+      "aliases": []
+    },
+    "Special": {
+      "canonical_name": "Special",
+      "id": "weapon_property:special",
+      "aliases": []
+    },
+    "Thrown": {
+      "canonical_name": "Thrown",
+      "id": "weapon_property:thrown",
+      "aliases": []
+    },
+    "Two-Handed": {
+      "canonical_name": "Two-Handed",
+      "id": "weapon_property:two_handed",
+      "aliases": [
+        "Two Handed",
+        "2H"
+      ]
+    },
+    "Versatile": {
+      "canonical_name": "Versatile",
+      "id": "weapon_property:versatile",
+      "aliases": []
+    }
+  }
+}
