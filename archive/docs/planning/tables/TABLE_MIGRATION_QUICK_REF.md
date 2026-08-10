@@ -113,10 +113,13 @@ python scripts/validate_table_counts.py rulesets/srd_5_2_1/raw/tables_raw.json
 extract_region_rows(pdf_path, page, y_min=100, y_max=400)
 
 # Extract from multiple pages
-extract_multipage_rows(pdf_path, [
-    {"page": 63, "y_min": 680, "y_max": 750},
-    {"page": 64, "y_min": 70, "y_max": 430},
-])
+extract_multipage_rows(
+    pdf_path,
+    [
+        {"page": 63, "y_min": 680, "y_max": 750},
+        {"page": 64, "y_min": 70, "y_max": 430},
+    ],
+)
 
 # Group words by Y-coordinate (for manual processing)
 group_words_by_y(words, tolerance=2)

@@ -156,6 +156,7 @@ from srd_builder.prose_extraction import (
     generate_summary,
 )
 
+
 def parse_disease_records(raw_diseases: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Parse raw disease extractions into structured records."""
     parsed = []
@@ -168,14 +169,16 @@ def parse_disease_records(raw_diseases: list[dict[str, Any]]) -> list[dict[str, 
         effects = extract_bullet_points(text)
         summary = generate_summary(text)
 
-        parsed.append({
-            "id": f"disease:{name.lower().replace(' ', '_')}",
-            "name": name,
-            "summary": summary,
-            "effects": effects,
-            "page": raw["pages"][0],
-            "source": "SRD 5.1",
-        })
+        parsed.append(
+            {
+                "id": f"disease:{name.lower().replace(' ', '_')}",
+                "name": name,
+                "summary": summary,
+                "effects": effects,
+                "page": raw["pages"][0],
+                "source": "SRD 5.1",
+            }
+        )
 
     return parsed
 ```

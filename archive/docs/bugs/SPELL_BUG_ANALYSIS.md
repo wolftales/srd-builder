@@ -214,20 +214,23 @@ else:
 1. **Golden test for affected spells:**
 ```python
 # tests/test_golden_spells.py
-@pytest.mark.parametrize("spell_name", [
-    "Cure Wounds",
-    "Hold Person",
-    "Conjure Celestial",
-    "Magic Weapon",
-    "Private Sanctum",
-])
+@pytest.mark.parametrize(
+    "spell_name",
+    [
+        "Cure Wounds",
+        "Hold Person",
+        "Conjure Celestial",
+        "Magic Weapon",
+        "Private Sanctum",
+    ],
+)
 def test_affected_spells_have_main_description(spell_name):
     """Spells that were missing descriptions should now have them."""
     spells = load_spells()
-    spell = [s for s in spells if s['name'] == spell_name][0]
+    spell = [s for s in spells if s["name"] == spell_name][0]
 
-    assert len(spell['description']) >= 2  # Main + "At Higher Levels"
-    assert not spell['description'][0].startswith("At Higher Levels")
+    assert len(spell["description"]) >= 2  # Main + "At Higher Levels"
+    assert not spell["description"][0].startswith("At Higher Levels")
 ```
 
 2. **Update validate.py to detect this issue:**

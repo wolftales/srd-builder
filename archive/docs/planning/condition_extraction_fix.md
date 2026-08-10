@@ -180,7 +180,7 @@ except ModuleNotFoundError:
 payload["stats"]["extraction_quality"] = {
     "sections_with_warnings": sum(1 for c in conditions if c.get("warnings")),
     "avg_section_length": sum(len(c["raw_text"]) for c in conditions) / len(conditions),
-    "boundary_validation_enabled": True
+    "boundary_validation_enabled": True,
 }
 ```
 **Action:** Track extraction quality metrics in build output

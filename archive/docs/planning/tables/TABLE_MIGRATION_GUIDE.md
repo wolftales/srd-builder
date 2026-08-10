@@ -314,7 +314,7 @@ Example:
 
 ```python
 # When discovering armor coordinates, look for cost markers
-armor_words = [w for w in words if 'gp' in w[4] and 'lb.' in nearby_words]
+armor_words = [w for w in words if "gp" in w[4] and "lb." in nearby_words]
 y_range = (min(w[1] for w in armor_words), max(w[1] for w in armor_words))
 ```
 
@@ -334,19 +334,23 @@ y_range = (min(w[1] for w in armor_words), max(w[1] for w in armor_words))
 
 ```python
 # tests/test_table_parsers.py
-@pytest.mark.parametrize("table_name,expected_count", [
-    ("armor", 13),
-    ("weapons", 37),
-    ("tools", 20),
-])
+@pytest.mark.parametrize(
+    "table_name,expected_count",
+    [
+        ("armor", 13),
+        ("weapons", 37),
+        ("tools", 20),
+    ],
+)
 def test_table_extraction_counts(table_name, expected_count, srd_pdf_path):
     """Verify each table extracts expected number of rows."""
     parser_func = get_parser_for_table(table_name)
     pages = get_pages_for_table(table_name)
 
     result = parser_func(srd_pdf_path, pages)
-    assert len(result["rows"]) == expected_count, \
+    assert len(result["rows"]) == expected_count, (
         f"Expected {expected_count} rows, got {len(result['rows'])}"
+    )
 ```
 
 ### Integration Test

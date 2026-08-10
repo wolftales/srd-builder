@@ -89,12 +89,11 @@ Document all tables found in source PDF for extraction tooling.
 ```python
 # Used by extraction scripts
 def extract_armor_items(pdf_path):
-    discovery = load_json('raw/table_discovery.json')
-    armor_tables = [t for t in discovery['tables']
-                    if 'armor' in t['id']]
+    discovery = load_json("raw/table_discovery.json")
+    armor_tables = [t for t in discovery["tables"] if "armor" in t["id"]]
 
     for table_meta in armor_tables:
-        column_map = build_column_map(table_meta['headers'])
+        column_map = build_column_map(table_meta["headers"])
         items = extract_table(pdf_path, table_meta, column_map)
 ```
 

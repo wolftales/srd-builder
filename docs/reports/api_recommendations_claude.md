@@ -46,11 +46,7 @@ You're **not starting from zero** - you have the infrastructure, just need to **
 #### 1a. Lineages → Features Link
 ```python
 # In parse_lineages.py (or postprocessor)
-lineage["features"] = [
-    "feature:darkvision",
-    "feature:dwarven_resilience",
-    ...
-]
+lineage["features"] = ["feature:darkvision", "feature:dwarven_resilience", ...]
 ```
 
 **Files to modify:**
@@ -236,6 +232,7 @@ def add_ability_modifiers(monster):
 #### Extend indexer.py with reverse lookups
 ```python
 # In assemble/indexer.py
+
 
 def build_cross_references(datasets):
     cross_refs = {

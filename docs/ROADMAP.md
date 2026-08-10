@@ -354,7 +354,7 @@ All references use display strings only:
 def validate_references(entity_data, reference_ids):
     """Verify all type_id references exist in target datasets."""
     for ref_id in reference_ids:
-        if ref_id not in index['by_id']:
+        if ref_id not in index["by_id"]:
             warnings.warn(f"Broken reference: {ref_id}")
 ```
 
@@ -2318,11 +2318,13 @@ TEXT_PARSED_TABLES = {
     "experience_by_cr": {"parser": "parse_experience_by_cr_table", "pages": [258]}
 }
 
+
 # text_table_parser.py - Everything hardcoded
 def parse_experience_by_cr_table(pdf_path, pages):
     left_words = [w for w in words if w[0] < 130 and 445 <= w[1] <= 665]  # MAGIC NUMBERS
     headers = ["Challenge Rating", "XP"]  # HARDCODED
-    if cr == "0" and "or" in words_list: ...  # HARDCODED LOGIC
+    if cr == "0" and "or" in words_list:
+        ...  # HARDCODED LOGIC
 ```
 
 **After:**
@@ -2334,9 +2336,10 @@ TABLES = {
         "regions": [...],  # Coordinates in config
         "headers": [...],  # Headers in config
         "transformations": {...},  # Logic in config
-        "special_cases": [...]  # Rules in config
+        "special_cases": [...],  # Rules in config
     }
 }
+
 
 # patterns.py - Generic engine
 def _extract_split_column(config):  # Reads ALL parameters from config

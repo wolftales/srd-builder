@@ -78,29 +78,32 @@ def discover_tables(pdf):
     tables = []
     for page in pdf:
         for table in page.find_tables():
-            tables.append({
-                'id': generate_table_id(table),
-                'headers': table.header,  # Actual column names!
-                'page': page.number,
-                # ...
-            })
+            tables.append(
+                {
+                    "id": generate_table_id(table),
+                    "headers": table.header,  # Actual column names!
+                    "page": page.number,
+                    # ...
+                }
+            )
     return tables
+
 
 # Extraction phase (uses discovered metadata)
 def extract_armor_items(pdf, table_metadata):
     """Use metadata to map columns correctly"""
-    armor_tables = [t for t in table_metadata if 'armor' in t['id']]
+    armor_tables = [t for t in table_metadata if "armor" in t["id"]]
 
     for table_meta in armor_tables:
         # Build column map from KNOWN headers
-        column_map = build_column_map(table_meta['headers'])
+        column_map = build_column_map(table_meta["headers"])
         # column_map = {'ac': 2, 'cost': 1, 'weight': 5, ...}
 
         # Extract rows with correct mapping
         rows = extract_table_rows(pdf, table_meta)
         for row in rows:
-            ac = row[column_map['ac']]  # Always correct!
-            cost = row[column_map['cost']]
+            ac = row[column_map["ac"]]  # Always correct!
+            cost = row[column_map["cost"]]
 ```
 
 **Key insight:** Headers captured during discovery, used during extraction
@@ -134,7 +137,7 @@ Phase 3: Spells extraction
 def build_equipment():
     # Step 0: Discover tables (new!)
     table_metadata = discover_tables(pdf)
-    write_json(table_metadata, 'raw/table_metadata.json')
+    write_json(table_metadata, "raw/table_metadata.json")
 
     # Step 1: Extract using metadata
     raw_items = extract_equipment(pdf, table_metadata)
@@ -368,21 +371,23 @@ def discover_all_tables(pdf_path):
 
         # Find tables on page
         for table in page.find_tables():
-            tables.append({
-                'id': generate_table_id(table, page_num),
-                'headers': extract_headers(table),
-                'page_start': page_num,
-                'source': pdf_path,
-                # ...
-            })
+            tables.append(
+                {
+                    "id": generate_table_id(table, page_num),
+                    "headers": extract_headers(table),
+                    "page_start": page_num,
+                    "source": pdf_path,
+                    # ...
+                }
+            )
 
     return {
-        'tables': tables,
-        '_meta': {
-            'discovered_at': datetime.now().isoformat(),
-            'total_tables': len(tables),
-            'source': pdf_path
-        }
+        "tables": tables,
+        "_meta": {
+            "discovered_at": datetime.now().isoformat(),
+            "total_tables": len(tables),
+            "source": pdf_path,
+        },
     }
 ```
 
@@ -396,22 +401,16 @@ def extract_equipment(pdf_path, table_metadata_path):
     table_metadata = load_json(table_metadata_path)
 
     # Find equipment tables
-    equipment_tables = [
-        t for t in table_metadata['tables']
-        if t['context'] == 'equipment'
-    ]
+    equipment_tables = [t for t in table_metadata["tables"] if t["context"] == "equipment"]
 
     items = []
     for table_meta in equipment_tables:
         # Build column map from metadata
-        column_map = build_column_map(table_meta['headers'])
+        column_map = build_column_map(table_meta["headers"])
 
         # Extract items using correct columns
         table_items = extract_from_table(
-            pdf_path,
-            table_meta['page_start'],
-            table_meta['id'],
-            column_map
+            pdf_path, table_meta["page_start"], table_meta["id"], column_map
         )
         items.extend(table_items)
 
@@ -424,15 +423,12 @@ def extract_equipment(pdf_path, table_metadata_path):
 def validate_equipment_extraction(equipment_json, table_metadata):
     """Verify all tables were extracted"""
 
-    equipment_tables = [
-        t for t in table_metadata['tables']
-        if t['context'] == 'equipment'
-    ]
+    equipment_tables = [t for t in table_metadata["tables"] if t["context"] == "equipment"]
 
     for table in equipment_tables:
         # Check: Did we extract all rows?
-        expected_rows = table['row_count']
-        extracted_rows = count_items_from_table(equipment_json, table['id'])
+        expected_rows = table["row_count"]
+        extracted_rows = count_items_from_table(equipment_json, table["id"])
 
         if extracted_rows < expected_rows:
             print(f"WARNING: {table['id']} - expected {expected_rows}, got {extracted_rows}")

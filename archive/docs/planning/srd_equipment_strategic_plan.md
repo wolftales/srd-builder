@@ -45,12 +45,12 @@ def detect_armor_columns(table_data):
 
     for idx, header in enumerate(headers):
         header_lower = header.lower().strip()
-        if 'armor class' in header_lower or header_lower == 'ac':
-            column_map['ac'] = idx
-        elif 'cost' in header_lower:
-            column_map['cost'] = idx
-        elif 'weight' in header_lower:
-            column_map['weight'] = idx
+        if "armor class" in header_lower or header_lower == "ac":
+            column_map["ac"] = idx
+        elif "cost" in header_lower:
+            column_map["cost"] = idx
+        elif "weight" in header_lower:
+            column_map["weight"] = idx
         # ... etc
 
     return column_map
@@ -69,17 +69,18 @@ def detect_armor_columns(table_data):
 ```python
 def parse_weight(weight_str):
     """Extract numeric value from '10 lb.' or '1/4 lb.'"""
-    if not weight_str or weight_str == '—':
+    if not weight_str or weight_str == "—":
         return None
 
     # Handle fractions: "1/4 lb." → 0.25
-    if '/' in weight_str:
-        numerator, rest = weight_str.split('/')
+    if "/" in weight_str:
+        numerator, rest = weight_str.split("/")
         denominator = rest.split()[0]  # "4 lb." → "4"
         return float(numerator) / float(denominator)
 
     # Handle decimals: "10.5 lb." → 10.5
     return float(weight_str.split()[0])
+
 
 # Schema: "weight": {"type": "number"}
 ```
@@ -120,15 +121,16 @@ def extract_versatile_damage(properties):
     Returns damage object or None.
     """
     for prop in properties:
-        if prop.startswith('versatile'):
+        if prop.startswith("versatile"):
             # Extract dice from "versatile (1d10)"
-            match = re.search(r'versatile \(([0-9]+d[0-9]+)\)', prop, re.IGNORECASE)
+            match = re.search(r"versatile \(([0-9]+d[0-9]+)\)", prop, re.IGNORECASE)
             if match:
                 return {"dice": match.group(1)}
     return None
 
+
 # Usage in parse_equipment.py
-weapon['versatile_damage'] = extract_versatile_damage(properties)
+weapon["versatile_damage"] = extract_versatile_damage(properties)
 ```
 
 **Actionable:** Add extraction function, populate field when present
@@ -146,12 +148,9 @@ def extract_range(properties):
     Returns {normal: int, long: int} or None.
     """
     for prop in properties:
-        match = re.search(r'range \((\d+)/(\d+)\)', prop, re.IGNORECASE)
+        match = re.search(r"range \((\d+)/(\d+)\)", prop, re.IGNORECASE)
         if match:
-            return {
-                "normal": int(match.group(1)),
-                "long": int(match.group(2))
-            }
+            return {"normal": int(match.group(1)), "long": int(match.group(2))}
     return None
 ```
 
@@ -182,15 +181,15 @@ def detect_section_headers(page):
                 text = span["text"].strip()
 
                 if size > 17:  # Section header
-                    headers['section'] = text
+                    headers["section"] = text
                 elif 16 > size > 13:  # Subsection header
                     # "Light Armor" → category = "light"
                     if "light" in text.lower():
-                        headers['subcategory'] = "light"
+                        headers["subcategory"] = "light"
                     elif "medium" in text.lower():
-                        headers['subcategory'] = "medium"
+                        headers["subcategory"] = "medium"
                     elif "heavy" in text.lower():
-                        headers['subcategory'] = "heavy"
+                        headers["subcategory"] = "heavy"
 
     return headers
 ```
@@ -233,25 +232,22 @@ Looking at equipment extraction, here are the patterns that will apply to other 
 ```python
 class ContextTracker:
     """Track hierarchical context across pages"""
+
     def __init__(self):
-        self.section = None      # "Armor", "Barbarian", "Dwarf"
-        self.subsection = None   # "Light Armor", "Path of Berserker", "Hill Dwarf"
+        self.section = None  # "Armor", "Barbarian", "Dwarf"
+        self.subsection = None  # "Light Armor", "Path of Berserker", "Hill Dwarf"
         self.page = None
 
     def update_from_headers(self, page_headers):
         """Update context when headers detected"""
-        if 'section' in page_headers:
-            self.section = page_headers['section']
-        if 'subsection' in page_headers:
-            self.subsection = page_headers['subsection']
+        if "section" in page_headers:
+            self.section = page_headers["section"]
+        if "subsection" in page_headers:
+            self.subsection = page_headers["subsection"]
 
     def get_current_context(self):
         """Get full hierarchical context"""
-        return {
-            'section': self.section,
-            'subsection': self.subsection,
-            'page': self.page
-        }
+        return {"section": self.section, "subsection": self.subsection, "page": self.page}
 ```
 
 **Key Insight:** All datasets need context tracking, not just equipment
@@ -270,14 +266,19 @@ class ContextTracker:
 # extraction_strategies.py
 class TableExtractor:
     """For equipment, class tables"""
+
     def extract(self, page): ...
+
 
 class StructuredProseExtractor:
     """For spells (name + header line + description)"""
+
     def extract(self, page): ...
+
 
 class FormattedTextExtractor:
     """For lineages, conditions (bold headers + text blocks)"""
+
     def extract(self, page): ...
 ```
 
@@ -310,6 +311,7 @@ def parse_equipment_item(raw_item, category):
         return parse_weapon_specific(base, raw_item)
     else:
         return base
+
 
 # Option B: Separate parsers per category
 # parse_armor.py, parse_weapon.py, parse_gear.py
@@ -506,11 +508,11 @@ def extract_spells(page):
 
             # Check if this is the stats line (italic)
             elif current_spell and is_stats_line(line):
-                current_spell['stats'] = parse_stats_line(line)
+                current_spell["stats"] = parse_stats_line(line)
 
             # Otherwise, accumulate description text
             elif current_spell:
-                current_spell['description'] += get_text(line) + " "
+                current_spell["description"] += get_text(line) + " "
 
     return spells
 ```
@@ -532,17 +534,17 @@ def parse_stats_line(line_text):
     stats = {}
 
     # Level and school: "3rd-level conjuration"
-    level_match = re.match(r'(\d+)(?:st|nd|rd|th)-level (\w+)', line_text)
+    level_match = re.match(r"(\d+)(?:st|nd|rd|th)-level (\w+)", line_text)
     if level_match:
-        stats['level'] = int(level_match.group(1))
-        stats['school'] = level_match.group(2)
+        stats["level"] = int(level_match.group(1))
+        stats["school"] = level_match.group(2)
 
     # Extract key-value pairs: "Casting Time: 1 action"
     patterns = {
-        'casting_time': r'Casting Time: ([^,]+)',
-        'range': r'Range: ([^,]+)',
-        'components': r'Components: ([^,]+)',
-        'duration': r'Duration: ([^,]+)'
+        "casting_time": r"Casting Time: ([^,]+)",
+        "range": r"Range: ([^,]+)",
+        "components": r"Components: ([^,]+)",
+        "duration": r"Duration: ([^,]+)",
     }
 
     for key, pattern in patterns.items():
@@ -563,11 +565,12 @@ SAMPLE_SPELL = """
 A bright streak flashes from your pointing finger to a point you choose...
 """
 
+
 def test_spell_extraction():
     result = extract_spell(SAMPLE_SPELL)
-    assert result['name'] == "Fireball"
-    assert result['level'] == 3
-    assert result['school'] == "evocation"
+    assert result["name"] == "Fireball"
+    assert result["level"] == 3
+    assert result["school"] == "evocation"
     # ...
 ```
 
@@ -596,19 +599,16 @@ def extract_formatted_entries(page):
             if line_starts_with_bold(line):
                 if current_entry:
                     entries.append(current_entry)
-                current_entry = {
-                    "name": get_bold_text(line),
-                    "content": []
-                }
+                current_entry = {"name": get_bold_text(line), "content": []}
 
             # Accumulate content for current entry
             elif current_entry:
-                current_entry['content'].append(get_text(line))
+                current_entry["content"].append(get_text(line))
 
     # Join content lines into single text
     for entry in entries:
-        entry['text'] = ' '.join(entry['content'])
-        del entry['content']
+        entry["text"] = " ".join(entry["content"])
+        del entry["content"]
 
     return entries
 ```
@@ -631,28 +631,25 @@ Dwarven Resilience. You have advantage on saving throws...
 ```python
 def parse_lineage(raw_entry):
     """Extract stat block + traits from lineage text"""
-    text = raw_entry['text']
+    text = raw_entry["text"]
 
     # Extract stat block (Size, Speed, Languages)
     stats = {}
-    stats['size'] = extract_pattern(text, r'Size: (\w+)')
-    stats['speed'] = extract_pattern(text, r'Speed: ([\d\w ]+)')
-    stats['languages'] = extract_pattern(text, r'Languages: ([^\.]+)')
+    stats["size"] = extract_pattern(text, r"Size: (\w+)")
+    stats["speed"] = extract_pattern(text, r"Speed: ([\d\w ]+)")
+    stats["languages"] = extract_pattern(text, r"Languages: ([^\.]+)")
 
     # Extract traits (bold name + description)
     traits = []
-    trait_pattern = r'\*\*([^*]+)\*\*\.?\s+([^*]+)'
+    trait_pattern = r"\*\*([^*]+)\*\*\.?\s+([^*]+)"
     for match in re.finditer(trait_pattern, text):
-        traits.append({
-            "name": match.group(1),
-            "text": match.group(2).strip()
-        })
+        traits.append({"name": match.group(1), "text": match.group(2).strip()})
 
     return {
         "id": f"lineage:{slugify(raw_entry['name'])}",
-        "name": raw_entry['name'],
+        "name": raw_entry["name"],
         **stats,
-        "traits": traits
+        "traits": traits,
     }
 ```
 
@@ -682,7 +679,7 @@ def extract_class(pages):
         "hit_die": None,
         "proficiencies": [],
         "level_table": [],
-        "features": []
+        "features": [],
     }
 
     for page in pages:
@@ -690,11 +687,11 @@ def extract_class(pages):
         tables = page.find_tables()
         for table in tables:
             if is_level_table(table):
-                class_data['level_table'] = parse_level_table(table)
+                class_data["level_table"] = parse_level_table(table)
 
         # Pass 2: Look for features (bold headers + descriptions)
         features = extract_formatted_entries(page)
-        class_data['features'].extend(features)
+        class_data["features"].extend(features)
 
     # Pass 3: Link features to levels
     link_features_to_levels(class_data)
@@ -714,12 +711,12 @@ def link_features_to_levels(class_data):
     Goal: Add 'level' field to each feature
     """
     level_to_features = {}
-    for row in class_data['level_table']:
-        for feature_name in row['features']:
-            level_to_features[feature_name] = row['level']
+    for row in class_data["level_table"]:
+        for feature_name in row["features"]:
+            level_to_features[feature_name] = row["level"]
 
-    for feature in class_data['features']:
-        feature['level'] = level_to_features.get(feature['name'])
+    for feature in class_data["features"]:
+        feature["level"] = level_to_features.get(feature["name"])
 ```
 
 ---
@@ -864,17 +861,17 @@ def validate_dataset(data, schema):
         issues.append(f"Schema validation failed: {e}")
 
     # Level 2: Business rules
-    for record in data['equipment']:
+    for record in data["equipment"]:
         # Example: Armor must have AC
-        if record['category'] == 'armor' and 'armor_class' not in record:
+        if record["category"] == "armor" and "armor_class" not in record:
             issues.append(f"{record['id']}: armor missing AC")
 
         # Example: Weapons must have damage
-        if record['category'] == 'weapon' and 'damage' not in record:
+        if record["category"] == "weapon" and "damage" not in record:
             issues.append(f"{record['id']}: weapon missing damage")
 
     # Level 3: Consistency
-    ids = [r['id'] for r in data['equipment']]
+    ids = [r["id"] for r in data["equipment"]]
     if len(ids) != len(set(ids)):
         issues.append("Duplicate IDs found")
 
@@ -886,19 +883,20 @@ def validate_dataset(data, schema):
 # tests/test_equipment.py
 def test_equipment_schema_validation():
     """All equipment records validate against schema"""
-    data = load_json('dist/srd_5_1/data/equipment.json')
-    schema = load_json('schemas/equipment.schema.json')
+    data = load_json("dist/srd_5_1/data/equipment.json")
+    schema = load_json("schemas/equipment.schema.json")
 
     errors = validate_dataset(data, schema)
     assert len(errors) == 0, f"Validation errors: {errors}"
 
+
 def test_armor_has_ac():
     """All armor items have AC values"""
-    data = load_json('dist/srd_5_1/data/equipment.json')
+    data = load_json("dist/srd_5_1/data/equipment.json")
 
-    for item in data['equipment']:
-        if item['category'] == 'armor':
-            assert 'armor_class' in item, f"{item['id']} missing AC"
+    for item in data["equipment"]:
+        if item["category"] == "armor":
+            assert "armor_class" in item, f"{item['id']} missing AC"
 ```
 
 ---
@@ -1123,14 +1121,16 @@ FIREBALL_EXPECTED = {
     "components": "V, S, M (a tiny ball of bat guano and sulfur)",
     "duration": "Instantaneous",
     "description": "A bright streak flashes from your pointing finger...",
-    "higher_levels": "When you cast this spell using a spell slot..."
+    "higher_levels": "When you cast this spell using a spell slot...",
 }
+
 
 # tests/test_spell_extraction.py
 def test_spell_parsing():
     """Verify spell parser handles standard format"""
     result = parse_spell(FIREBALL_RAW)
     assert result == FIREBALL_EXPECTED
+
 
 def test_spell_edge_cases():
     """Handle spells with missing fields, special formats"""

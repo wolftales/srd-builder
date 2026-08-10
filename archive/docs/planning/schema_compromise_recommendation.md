@@ -332,9 +332,9 @@ When extracting magic items later, they'll use same schema:
 validate(equipment_json, schema)  # ✅ Passes
 
 # Future fields are all null/false/empty
-assert item['is_magic'] == False
-assert item['variant_of'] is None
-assert item['modifiers'] == []
+assert item["is_magic"] == False
+assert item["variant_of"] is None
+assert item["modifiers"] == []
 ```
 
 ### Future Magic Items
@@ -343,9 +343,9 @@ assert item['modifiers'] == []
 validate(magic_item_json, schema)  # ✅ Passes
 
 # Future fields now populated
-assert item['is_magic'] == True
-assert item['variant_of'] == "item:longsword"
-assert len(item['modifiers']) > 0
+assert item["is_magic"] == True
+assert item["variant_of"] == "item:longsword"
+assert len(item["modifiers"]) > 0
 ```
 
 ---

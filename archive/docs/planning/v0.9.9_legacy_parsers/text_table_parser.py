@@ -109,7 +109,7 @@ def _parse_armor_row(words: list[str]) -> list[str] | None:
 
         return [name, cost, ac, strength, stealth, weight]
 
-    except (ValueError, IndexError):
+    except ValueError, IndexError:
         return None
 
 
@@ -347,7 +347,7 @@ def _parse_weapon_row(words: list[str]) -> list[str] | None:
 
         return [name, cost, damage, weight, properties]
 
-    except (ValueError, IndexError):
+    except ValueError, IndexError:
         return None
 
 

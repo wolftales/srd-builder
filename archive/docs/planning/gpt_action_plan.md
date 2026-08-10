@@ -25,6 +25,7 @@ Fix 5 equipment bugs this week while establishing reusable patterns for future d
 ```python
 # In extract_equipment.py or parse_equipment.py
 
+
 def detect_armor_columns(table_rows):
     """
     Parse header row to build column map.
@@ -39,33 +40,34 @@ def detect_armor_columns(table_rows):
     for idx, cell in enumerate(header_row):
         cell_lower = cell.lower().strip()
 
-        if 'armor class' in cell_lower or cell_lower == 'ac':
-            column_map['ac'] = idx
-        elif 'cost' in cell_lower:
-            column_map['cost'] = idx
-        elif 'weight' in cell_lower:
-            column_map['weight'] = idx
-        elif 'strength' in cell_lower:
-            column_map['strength'] = idx
-        elif 'stealth' in cell_lower:
-            column_map['stealth'] = idx
+        if "armor class" in cell_lower or cell_lower == "ac":
+            column_map["ac"] = idx
+        elif "cost" in cell_lower:
+            column_map["cost"] = idx
+        elif "weight" in cell_lower:
+            column_map["weight"] = idx
+        elif "strength" in cell_lower:
+            column_map["strength"] = idx
+        elif "stealth" in cell_lower:
+            column_map["stealth"] = idx
 
     return column_map
+
 
 # Usage in parser
 def parse_armor_row(row, category):
     columns = detect_armor_columns([row])  # Or pass header separately
 
-    ac_value = row[columns['ac']] if 'ac' in columns else None
-    cost_value = row[columns['cost']] if 'cost' in columns else None
+    ac_value = row[columns["ac"]] if "ac" in columns else None
+    cost_value = row[columns["cost"]] if "cost" in columns else None
 
     return {
-        'armor_class': {
-            'base': parse_ac(ac_value),
-            'dex_bonus': get_dex_bonus_rule(category),
-            'max_bonus': get_max_bonus(category)
+        "armor_class": {
+            "base": parse_ac(ac_value),
+            "dex_bonus": get_dex_bonus_rule(category),
+            "max_bonus": get_max_bonus(category),
         },
-        'cost': parse_cost(cost_value),
+        "cost": parse_cost(cost_value),
         # ...
     }
 ```
@@ -74,15 +76,16 @@ def parse_armor_row(row, category):
 ```python
 def test_armor_ac_parsing():
     """Chain Shirt should have AC 13, not 50"""
-    item = find_item_by_id('item:chain-shirt')
-    assert item['armor_class']['base'] == 13
-    assert item['cost']['amount'] == 50
+    item = find_item_by_id("item:chain-shirt")
+    assert item["armor_class"]["base"] == 13
+    assert item["cost"]["amount"] == 50
+
 
 def test_breastplate_ac():
     """Breastplate should have AC 14, not 400"""
-    item = find_item_by_id('item:breastplate')
-    assert item['armor_class']['base'] == 14
-    assert item['cost']['amount'] == 400
+    item = find_item_by_id("item:breastplate")
+    assert item["armor_class"]["base"] == 14
+    assert item["cost"]["amount"] == 400
 ```
 
 ---
@@ -93,6 +96,7 @@ def test_breastplate_ac():
 **Solution:** Emit BOTH formats per compromise
 ```python
 # In parse_equipment.py
+
 
 def parse_weight(weight_str):
     """
@@ -106,32 +110,33 @@ def parse_weight(weight_str):
         "1/4 lb." → (0.25, "1/4 lb.")
         "—" → (None, "—")
     """
-    if not weight_str or weight_str.strip() in ['—', '–', 'n/a']:
+    if not weight_str or weight_str.strip() in ["—", "–", "n/a"]:
         return (None, weight_str)
 
     weight_raw = weight_str.strip()
 
     try:
         # Handle fractions: "1/4 lb." → 0.25
-        if '/' in weight_raw:
-            fraction_part = weight_raw.split('lb')[0].strip()
-            numerator, denominator = fraction_part.split('/')
+        if "/" in weight_raw:
+            fraction_part = weight_raw.split("lb")[0].strip()
+            numerator, denominator = fraction_part.split("/")
             weight_lb = float(numerator) / float(denominator)
             return (weight_lb, weight_raw)
 
         # Handle decimals: "10.5 lb." → 10.5
-        numeric_part = weight_raw.split('lb')[0].strip()
+        numeric_part = weight_raw.split("lb")[0].strip()
         weight_lb = float(numeric_part)
         return (weight_lb, weight_raw)
 
-    except (ValueError, ZeroDivisionError):
+    except ValueError, ZeroDivisionError:
         # Parsing failed, return None for number
         return (None, weight_raw)
 
+
 # Usage
-weight_lb, weight_raw = parse_weight(row['weight'])
-item['weight_lb'] = weight_lb
-item['weight_raw'] = weight_raw
+weight_lb, weight_raw = parse_weight(row["weight"])
+item["weight_lb"] = weight_lb
+item["weight_raw"] = weight_raw
 ```
 
 **Test Cases:**
@@ -142,10 +147,11 @@ def test_weight_parsing():
     assert parse_weight("—") == (None, "—")
     assert parse_weight("15.5 lb.") == (15.5, "15.5 lb.")
 
+
 def test_longsword_weight():
-    item = find_item_by_id('item:longsword')
-    assert item['weight_lb'] == 3.0
-    assert item['weight_raw'] == "3 lb."
+    item = find_item_by_id("item:longsword")
+    assert item["weight_lb"] == 3.0
+    assert item["weight_raw"] == "3 lb."
 ```
 
 ---
@@ -156,6 +162,7 @@ def test_longsword_weight():
 **Solution:**
 ```python
 # In parse_equipment.py
+
 
 def extract_versatile_damage(properties):
     """
@@ -174,23 +181,20 @@ def extract_versatile_damage(properties):
 
     for prop in properties:
         # Match: "versatile (1d10)" or "Versatile (2d6)"
-        match = re.search(
-            r'versatile\s*\(([0-9]+d[0-9]+)\)',
-            prop,
-            re.IGNORECASE
-        )
+        match = re.search(r"versatile\s*\(([0-9]+d[0-9]+)\)", prop, re.IGNORECASE)
         if match:
             return {"dice": match.group(1)}
 
     return None
 
+
 # Usage in parser
-properties = parse_properties(row['properties'])
+properties = parse_properties(row["properties"])
 versatile = extract_versatile_damage(properties)
 
 weapon = {
-    'properties': properties,
-    'versatile_damage': versatile,
+    "properties": properties,
+    "versatile_damage": versatile,
     # ...
 }
 ```
@@ -202,10 +206,11 @@ def test_versatile_extraction():
     result = extract_versatile_damage(props)
     assert result == {"dice": "1d10"}
 
+
 def test_longsword_versatile():
-    item = find_item_by_id('item:longsword')
-    assert item['versatile_damage'] == {"dice": "1d10"}
-    assert "versatile" in [p.lower() for p in item['properties']]
+    item = find_item_by_id("item:longsword")
+    assert item["versatile_damage"] == {"dice": "1d10"}
+    assert "versatile" in [p.lower() for p in item["properties"]]
 ```
 
 ---
@@ -216,6 +221,7 @@ def test_longsword_versatile():
 **Solution:**
 ```python
 # In parse_equipment.py
+
 
 def extract_range(properties):
     """
@@ -232,21 +238,15 @@ def extract_range(properties):
 
     for prop in properties:
         # Match: "range (20/60)" or "thrown (range 20/60)"
-        match = re.search(
-            r'range\s*\((\d+)/(\d+)\)',
-            prop,
-            re.IGNORECASE
-        )
+        match = re.search(r"range\s*\((\d+)/(\d+)\)", prop, re.IGNORECASE)
         if match:
-            return {
-                "normal": int(match.group(1)),
-                "long": int(match.group(2))
-            }
+            return {"normal": int(match.group(1)), "long": int(match.group(2))}
 
     return None
 
+
 # Usage
-weapon['range'] = extract_range(properties)
+weapon["range"] = extract_range(properties)
 ```
 
 **Test Cases:**
@@ -255,9 +255,10 @@ def test_range_extraction():
     props = ["thrown (range 20/60)"]
     assert extract_range(props) == {"normal": 20, "long": 60}
 
+
 def test_dagger_range():
-    item = find_item_by_id('item:dagger')
-    assert item['range'] == {"normal": 20, "long": 60}
+    item = find_item_by_id("item:dagger")
+    assert item["range"] == {"normal": 20, "long": 60}
 ```
 
 ---
@@ -270,6 +271,7 @@ def test_dagger_range():
 **Solution:**
 ```python
 # In extract_equipment.py
+
 
 def detect_armor_category(page_blocks):
     """
@@ -295,6 +297,7 @@ def detect_armor_category(page_blocks):
 
     return None
 
+
 # Usage in context tracker
 class ContextTracker:
     def __init__(self):
@@ -314,14 +317,14 @@ class ContextTracker:
 ```python
 def test_armor_categories():
     """Verify armor items have correct categories"""
-    leather = find_item_by_id('item:leather')
-    assert leather['sub_category'] == 'light'
+    leather = find_item_by_id("item:leather")
+    assert leather["sub_category"] == "light"
 
-    chain_shirt = find_item_by_id('item:chain-shirt')
-    assert chain_shirt['sub_category'] == 'medium'
+    chain_shirt = find_item_by_id("item:chain-shirt")
+    assert chain_shirt["sub_category"] == "medium"
 
-    plate = find_item_by_id('item:plate')
-    assert plate['sub_category'] == 'heavy'
+    plate = find_item_by_id("item:plate")
+    assert plate["sub_category"] == "heavy"
 ```
 
 ---
@@ -376,12 +379,13 @@ Context tracking for multi-page extraction.
 Maintains section/subsection state as parser moves through PDF.
 """
 
+
 class ContextTracker:
     """Track hierarchical context across PDF pages"""
 
     def __init__(self):
-        self.section = None       # "Armor", "Weapons", "Barbarian", "Dwarf"
-        self.subsection = None    # "Light Armor", "Path of Berserker", "Hill Dwarf"
+        self.section = None  # "Armor", "Weapons", "Barbarian", "Dwarf"
+        self.subsection = None  # "Light Armor", "Path of Berserker", "Hill Dwarf"
         self.page = None
         self.context_history = []
 
@@ -395,26 +399,20 @@ class ContextTracker:
         """
         self.page = page_num
 
-        if 'section' in headers:
-            self.section = headers['section']
+        if "section" in headers:
+            self.section = headers["section"]
             self.subsection = None  # Reset subsection
 
-        if 'subsection' in headers:
-            self.subsection = headers['subsection']
+        if "subsection" in headers:
+            self.subsection = headers["subsection"]
 
-        self.context_history.append({
-            'page': page_num,
-            'section': self.section,
-            'subsection': self.subsection
-        })
+        self.context_history.append(
+            {"page": page_num, "section": self.section, "subsection": self.subsection}
+        )
 
     def get_current_context(self):
         """Get current hierarchical context"""
-        return {
-            'section': self.section,
-            'subsection': self.subsection,
-            'page': self.page
-        }
+        return {"section": self.section, "subsection": self.subsection, "page": self.page}
 
     def in_section(self, section_name):
         """Check if currently in a specific section"""
@@ -456,6 +454,7 @@ class BaseExtractor:
         """Extract content from page given context"""
         raise NotImplementedError
 
+
 # extraction/table_extractor.py
 class TableExtractor(BaseExtractor):
     """Extract structured data from PDF tables"""
@@ -465,6 +464,7 @@ class TableExtractor(BaseExtractor):
         # ... existing equipment table logic
         return items
 
+
 # extraction/structured_prose_extractor.py
 class StructuredProseExtractor(BaseExtractor):
     """Extract from formatted prose (spells, feats)"""
@@ -473,6 +473,7 @@ class StructuredProseExtractor(BaseExtractor):
         # Detect bold names + header lines + descriptions
         # Return structured entries
         pass
+
 
 # extraction/formatted_text_extractor.py
 class FormattedTextExtractor(BaseExtractor):
@@ -560,16 +561,19 @@ Implementation: Use multiple extractors in sequence
 ```python
 # tests/test_parse_equipment.py
 
+
 def test_weight_parsing():
     """Test weight parsing edge cases"""
     assert parse_weight("10 lb.") == (10.0, "10 lb.")
     assert parse_weight("1/4 lb.") == (0.25, "1/4 lb.")
     assert parse_weight("—") == (None, "—")
 
+
 def test_versatile_extraction():
     """Test versatile damage extraction"""
     props = ["finesse", "versatile (1d10)"]
     assert extract_versatile_damage(props) == {"dice": "1d10"}
+
 
 def test_range_extraction():
     """Test range extraction"""
@@ -581,22 +585,23 @@ def test_range_extraction():
 ```python
 def test_longsword_complete():
     """Verify longsword parses correctly"""
-    item = find_item_by_id('item:longsword')
+    item = find_item_by_id("item:longsword")
 
-    assert item['id'] == 'item:longsword'
-    assert item['name'] == 'Longsword'
-    assert item['category'] == 'weapon'
-    assert item['damage'] == {"dice": "1d8", "type": "slashing"}
-    assert item['versatile_damage'] == {"dice": "1d10"}
-    assert item['weight_lb'] == 3.0
-    assert item['cost'] == {"amount": 15, "currency": "gp"}
+    assert item["id"] == "item:longsword"
+    assert item["name"] == "Longsword"
+    assert item["category"] == "weapon"
+    assert item["damage"] == {"dice": "1d8", "type": "slashing"}
+    assert item["versatile_damage"] == {"dice": "1d10"}
+    assert item["weight_lb"] == 3.0
+    assert item["cost"] == {"amount": 15, "currency": "gp"}
+
 
 def test_chain_shirt_ac():
     """Verify chain shirt AC correct (was bug)"""
-    item = find_item_by_id('item:chain-shirt')
+    item = find_item_by_id("item:chain-shirt")
 
-    assert item['armor_class']['base'] == 13  # Not 50!
-    assert item['cost']['amount'] == 50
+    assert item["armor_class"]["base"] == 13  # Not 50!
+    assert item["cost"]["amount"] == 50
 ```
 
 ### Schema Validation Test
@@ -605,8 +610,8 @@ def test_schema_validation():
     """All equipment validates against schema"""
     import jsonschema
 
-    data = load_json('dist/srd_5_1/data/equipment.json')
-    schema = load_json('schemas/equipment.schema.json')
+    data = load_json("dist/srd_5_1/data/equipment.json")
+    schema = load_json("schemas/equipment.schema.json")
 
     try:
         jsonschema.validate(data, schema)

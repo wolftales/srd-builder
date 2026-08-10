@@ -108,8 +108,8 @@ Equipment extraction works but has bugs (AC parsing, weight format, missing fiel
 **Parser change:**
 ```python
 weight_lb, weight_raw = parse_weight("10 lb.")
-item['weight_lb'] = weight_lb    # 10.0
-item['weight_raw'] = weight_raw  # "10 lb."
+item["weight_lb"] = weight_lb  # 10.0
+item["weight_raw"] = weight_raw  # "10 lb."
 ```
 
 ### Key Compromise: Future Fields
