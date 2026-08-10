@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
 from srd_builder.postprocess import normalize_id
@@ -676,27 +676,30 @@ def build_rule_index(rules: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def build_indexes(  # noqa: C901, PLR0912, PLR0913, PLR0915, PLR0917
+def build_indexes(  # noqa: C901, PLR0912, PLR0913, PLR0915
     monsters: list[dict[str, Any]],
-    spells: list[dict[str, Any]] | None = None,
-    equipment: list[dict[str, Any]] | None = None,
-    magic_items: list[dict[str, Any]] | None = None,
-    tables: list[dict[str, Any]] | None = None,
-    lineages: list[dict[str, Any]] | None = None,
-    classes: list[dict[str, Any]] | None = None,
-    conditions: list[dict[str, Any]] | None = None,
-    diseases: list[dict[str, Any]] | None = None,
-    poisons: list[dict[str, Any]] | None = None,
-    features: list[dict[str, Any]] | None = None,
-    rules: list[dict[str, Any]] | None = None,
-    damage_types: list[dict[str, Any]] | None = None,
-    ability_scores: list[dict[str, Any]] | None = None,
-    skills: list[dict[str, Any]] | None = None,
-    weapon_properties: list[dict[str, Any]] | None = None,
     *,
+    datasets: Mapping[str, list[dict[str, Any]] | None] | None = None,
     display_normalizer: Callable[[str], str] | None = None,
 ) -> dict[str, Any]:
-    """Aggregate monster, spell, equipment, magic item, table, lineage, class, condition, disease, poison, feature, rule, damage type, ability, skill, weapon-property, and entity indexes for dataset output."""
+    """Build entity indexes from monsters and optional dataset collections."""
+
+    dataset_records = {} if datasets is None else datasets
+    spells = dataset_records.get("spells")
+    equipment = dataset_records.get("equipment")
+    magic_items = dataset_records.get("magic_items")
+    tables = dataset_records.get("tables")
+    lineages = dataset_records.get("lineages")
+    classes = dataset_records.get("classes")
+    conditions = dataset_records.get("conditions")
+    diseases = dataset_records.get("diseases")
+    poisons = dataset_records.get("poisons")
+    features = dataset_records.get("features")
+    rules = dataset_records.get("rules")
+    damage_types = dataset_records.get("damage_types")
+    ability_scores = dataset_records.get("ability_scores")
+    skills = dataset_records.get("skills")
+    weapon_properties = dataset_records.get("weapon_properties")
 
     # Split into monsters, creatures (MM-A), and NPCs (MM-B) based on ID prefix
     actual_monsters = [m for m in monsters if fallback_id(m).startswith("monster:")]
