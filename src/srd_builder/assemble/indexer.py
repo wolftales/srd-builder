@@ -676,7 +676,7 @@ def build_rule_index(rules: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def build_indexes(  # noqa: C901, PLR0912, PLR0913, PLR0915
+def build_indexes(  # noqa: C901, PLR0912, PLR0913, PLR0915, PLR0917
     monsters: list[dict[str, Any]],
     spells: list[dict[str, Any]] | None = None,
     equipment: list[dict[str, Any]] | None = None,
