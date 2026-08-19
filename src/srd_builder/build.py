@@ -66,6 +66,8 @@ from .postprocess import (
 from .postprocess.correct_class_progressions import apply_progression_corrections
 from .postprocess.derive_reference_tables import derive_reference_tables
 from .postprocess.engine import clean_records
+from .postprocess.rule_mechanics import add_derived_rules
+from .utils.bundle_fingerprint import bundle_tree_sha256
 from .utils.metadata import (
     DATASET_TO_SCHEMA,
     derive_source_pages,
@@ -421,7 +423,10 @@ def _write_datasets(  # noqa: PLR0913
     # the SRD layout are dropped — fixes the 19 duplicate-id audit findings.
     processed_rules = None
     if rules:
-        processed_rules = dedupe_rule_records([clean_rule_record(rule) for rule in rules])
+        rules_with_derived = add_derived_rules(rules)
+        processed_rules = dedupe_rule_records(
+            [clean_rule_record(rule) for rule in rules_with_derived]
+        )
         rules_doc = _enriched("rules", "rule", processed_rules)
         (dist_data_dir / "rules.json").write_text(
             _render_json(rules_doc),
@@ -509,8 +514,7 @@ def _write_datasets(  # noqa: PLR0913
     if validate_references(datasets_for_validation):
         print("✅ All cross-references valid\n")
     else:
-        print("\n⚠️  Cross-reference validation found issues.")
-        print("    (Validation is informational only in v0.21.0)\n")
+        raise ValueError("Cross-reference validation failed; refusing to emit a release bundle")
 
 
 @dataclass
@@ -523,9 +527,16 @@ class BuildReport:
     timestamp_utc: str
     builder_version: str
     python_version: str
+    bundle_tree_sha256: str
 
     @classmethod
-    def create(cls, ruleset: str, output_format: str) -> BuildReport:
+    def create(
+        cls,
+        ruleset: str,
+        output_format: str,
+        *,
+        tree_sha256: str,
+    ) -> BuildReport:
         # The timestamp only lives in the report to aid debugging. Downstream
         # dataset files should remain timestamp-free to keep builds reproducible.
         timestamp = datetime.now(UTC).isoformat()
@@ -536,6 +547,7 @@ class BuildReport:
             timestamp_utc=timestamp,
             builder_version=__version__,
             python_version=platform.python_version(),
+            bundle_tree_sha256=tree_sha256,
         )
 
     def to_json(self) -> str:
@@ -622,10 +634,7 @@ def _generate_bundle_readme(target_dir: Path) -> str:
     meta = json.loads((target_dir / "meta.json").read_text(encoding="utf-8"))
     datasets = meta.get("datasets", {})
     schemas = meta.get("schemas", {})
-    builder_version = meta.get("builder_version", __version__)
     ruleset_version = meta.get("ruleset_version", "5.1")
-    extracted_at = meta.get("build", {}).get("extracted_at")
-    generated_line = extracted_at[:10] if extracted_at else "(reproducible build)"
 
     total_items = sum(entry.get("count", 0) for entry in datasets.values())
 
@@ -663,9 +672,7 @@ def _generate_bundle_readme(target_dir: Path) -> str:
 
     return f"""# SRD 5.1 Dataset Bundle
 
-**Builder version:** srd-builder v{builder_version}
 **Ruleset:** SRD {ruleset_version} (System Reference Document)
-**Generated:** {generated_line}
 **Total items:** {total_items} across {len(datasets)} datasets
 
 ---
@@ -682,7 +689,7 @@ ships as a single `*.json` file with a `_meta` block + `items` array.
 Plus, inside this bundle directory:
 
 - `meta.json` — bundle envelope (versions, license, page index, dataset manifest)
-- `index.json` — pre-built search index with alias support
+- `index.json` — pre-built search index with a terminology-migration map
 - `schemas/` — JSON Schema files for all datasets, plus envelope schemas
   (`meta.schema.json`, `build_report.schema.json`) and minimal exemplars
 - `docs/` — `SCHEMAS.md`, `DATA_DICTIONARY.md`, `COMPATIBILITY.md`
@@ -694,7 +701,8 @@ A companion file is written alongside the bundle directory by the producer,
 bundle, and producers MUST NOT place it inside the bundle:
 
 - `../build_report.json` — build provenance (build timestamp, builder
-  version, python version, ruleset, output format). Lives next to the
+  version, Python version, ruleset, output format, and exact bundle-tree
+  SHA-256). Lives next to the
   bundle directory because it carries environment-dependent values;
   keeping it outside lets the bundle itself stay byte-deterministic.
   Schema: `schemas/build_report.schema.json`.
@@ -704,10 +712,11 @@ bundle, and producers MUST NOT place it inside the bundle:
 ## Consumer Guidance
 
 This bundle is a producer-owned artifact. Every file (JSON, Markdown,
-schemas) is generated deterministically by `srd-builder` and stamped with
-`builder_version`. Consumers SHOULD NOT reformat, normalize, or regenerate
-the contents after import. Doing so breaks byte-identity with the released
-artifact and makes drift impossible to detect against the upstream tag.
+schemas) is generated deterministically by `srd-builder`. Producer and run
+identity live only in the adjacent `build_report.json`, so changing only the
+builder version does not change this directory. Consumers SHOULD NOT reformat,
+normalize, or regenerate the contents after import. Doing so breaks the
+report's bundle fingerprint and makes drift impossible to detect.
 
 If your repository has a tree-wide formatter (Prettier, Biome, dprint,
 `json.tool`, etc.), exclude the imported bundle and its adjacent
@@ -723,13 +732,8 @@ Adjust the paths to wherever your project keeps the imported bundle.
 
 The shipped JSON uses 2-space indentation, Unicode literal characters
 (no `\\uXXXX` escapes), and a trailing newline at EOF. It is emitted by
-Python's `json.dumps`, which keeps short arrays inline:
-
-```json
-"skills": ["skill:acrobatics", "skill:sleight_of_hand", "skill:stealth"]
-```
-
-Prettier (and several other formatters) prefer one-item-per-line:
+`json.dumps(..., indent=2, ensure_ascii=False)`; indented arrays use one item
+per line:
 
 ```json
 "skills": [
@@ -739,11 +743,11 @@ Prettier (and several other formatters) prefer one-item-per-line:
 ]
 ```
 
-This means a default Prettier run **will** rewrite the bundle, even though
-the content is semantically identical. The exclusion above is therefore
-required, not optional. The producer does not chase formatter-specific
-output — the contract is byte-for-byte preservation of the released
-artifact, not cross-formatter compatibility.
+External formatters may make different whitespace and line-breaking decisions
+even when the parsed content is identical. The exclusion above is therefore
+required, not optional. The producer does not chase formatter-specific output
+— the contract is byte-for-byte preservation of the released artifact, not
+cross-formatter compatibility.
 
 ---
 
@@ -1188,13 +1192,11 @@ def build(  # noqa: C901
     target_dir = layout["dist_ruleset"]
     skip_datasets = skip_datasets or set()
 
-    report = BuildReport.create(ruleset=ruleset, output_format=output_format)
-    # build_report.json lives outside the bundle directory so the bundle stays
-    # byte-deterministic (build_report carries a timestamp). Consumers locate it
-    # one level up from the dataset files.
+    # Remove any stale report before building. A successful build writes the
+    # new report last, after the complete bundle fingerprint is known.
     (target_dir / "build_report.json").unlink(missing_ok=True)
     report_path = target_dir.parent / "build_report.json"
-    report_path.write_text(report.to_json() + "\n", encoding="utf-8")
+    report_path.unlink(missing_ok=True)
 
     # Extract monsters from PDF (v0.3.0)
     if "monsters" not in skip_datasets:
@@ -1257,7 +1259,7 @@ def build(  # noqa: C901
             )
 
     raw_spells = _load_raw_spells(layout["raw"]) if "spells" not in skip_datasets else []
-    parsed_spells = parse_spell_records(raw_spells) if raw_spells else []
+    parsed_spells = parse_spell_records(raw_spells, ruleset) if raw_spells else []
 
     # Parse magic items (v0.16.0)
     raw_magic_items = (
@@ -1504,6 +1506,13 @@ def build(  # noqa: C901
     # Copy collateral for production bundle
     if bundle:
         _copy_bundle_collateral(target_dir)
+
+    report = BuildReport.create(
+        ruleset=ruleset,
+        output_format=output_format,
+        tree_sha256=bundle_tree_sha256(target_dir),
+    )
+    report_path.write_text(report.to_json() + "\n", encoding="utf-8")
 
     return report_path
 

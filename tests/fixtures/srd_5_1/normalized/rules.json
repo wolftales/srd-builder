@@ -3,8 +3,7 @@
     "source": "SRD_CC_v5.1",
     "ruleset_version": "5.1",
     "game_system": "dnd5e",
-    "schema_version": "3.1.0",
-    "generated_by": "srd-builder v0.38.0"
+    "schema_version": "3.4.0"
   },
   "items": [
     {
@@ -27,7 +26,7 @@
         "scores as high as 20, and monsters and divine beings",
         "can have scores as high as 30.",
         "Each ability also has a modifier, derived from the",
-        "score and ranging from \u22125 (for an ability score of 1)",
+        "score and ranging from −5 (for an ability score of 1)",
         "to +10 (for a score of 30). The Ability Scores and",
         "Modifiers table notes the ability modifiers for the",
         "range of possible ability scores, from 1 to 30."
@@ -69,7 +68,7 @@
         "only one can succeed, such as attempting to snatch",
         "up a magic ring that has fallen on the floor. This",
         "situation also applies when one of them is trying to",
-        "prevent the other one from accomplishing a goal\u2014",
+        "prevent the other one from accomplishing a goal—",
         "for example, when a monster tries to force open a",
         "door that an adventurer is holding closed. In",
         "situations like these, the outcome is determined by a",
@@ -125,7 +124,48 @@
         "feet it fell, to a maximum of 20d6. The creature lands",
         "prone, unless it avoids taking damage from the fall."
       ],
-      "subcategory": "The Environment"
+      "subcategory": "The Environment",
+      "related_conditions": [
+        "condition:prone"
+      ],
+      "mechanics": [
+        {
+          "kind": "damage",
+          "name": "falling_damage",
+          "trigger": "at_the_end_of_a_fall",
+          "value": {
+            "dice": "1d6",
+            "unit": "damage"
+          },
+          "effect": {
+            "kind": "damage",
+            "operation": "apply",
+            "damage_type_id": "damage:bludgeoning"
+          },
+          "scaling": {
+            "per": {
+              "value": 10,
+              "unit": "feet"
+            },
+            "maximum": {
+              "dice": "20d6",
+              "unit": "damage"
+            }
+          },
+          "outcomes": [
+            {
+              "when": "damage_applied",
+              "effects": [
+                {
+                  "kind": "condition",
+                  "operation": "apply",
+                  "condition_id": "condition:prone"
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "rule:the_order_of_combat/bonus_actions",

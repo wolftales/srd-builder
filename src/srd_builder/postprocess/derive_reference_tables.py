@@ -1,4 +1,4 @@
-"""Derive canonical reference tables that aren't standalone in the SRD PDF.
+"""Derive canonical reference tables that aren't standalone in extracted data.
 
 Five of the six tables this module produces are referenced from class records
 (`tables_referenced`) but do not exist as standalone tables in the SRD layout:
@@ -19,6 +19,12 @@ Dragonborn section (page 5) but is not yet wired into the table extractor's
 TARGET_TABLES list. It is hand-curated here from the SRD CC-BY content with
 a corresponding entry in ``docs/PROVENANCE.md``; the long-term fix is to add
 it to ``extract/table_targets.py`` and pull it from the PDF.
+
+The final three tables are the Precipitation, Temperature, and Wind stage
+ladders printed inside the Control Weather spell on SRD page 131. The spell
+extractor currently preserves them inside the spell's source prose rather than
+as standalone tables. They are represented here as source-grounded reference
+tables so consumers do not have to parse the flattened prose.
 
 Introduced in v0.39.0 to close Blackmoor's 21 dangling cross-references
 (6 missing table IDs referenced from class and lineage records).
@@ -73,9 +79,9 @@ def _derive_proficiency_bonus(tables: list[dict[str, Any]]) -> dict[str, Any]:
         "id": "table:proficiency_bonus",
         "simple_name": "proficiency_bonus",
         "name": "Proficiency Bonus by Level",
-        "page": 76,
+        "page": src["page"],
         "category": "character_creation",
-        "section": "Chapter 7: Using Ability Scores",
+        "section": src.get("section", "Chapter 1: Characters"),
         "notes": (
             "Derived from class progression tables; the Proficiency Bonus "
             "column is identical across all 12 classes. Aggregated here as "
@@ -102,7 +108,6 @@ def _derive_spell_slot_table(
     display_name: str,
     progression_id: str,
     slot_levels: list[str],
-    page: int,
     section: str,
     notes: str,
 ) -> dict[str, Any]:
@@ -123,7 +128,7 @@ def _derive_spell_slot_table(
         "id": table_id,
         "simple_name": simple_name,
         "name": display_name,
-        "page": page,
+        "page": src["page"],
         "category": "magic",
         "section": section,
         "notes": notes,
@@ -142,7 +147,7 @@ def _derive_warlock_spell_slots(tables: list[dict[str, Any]]) -> dict[str, Any]:
         "id": "table:warlock_spell_slots",
         "simple_name": "warlock_spell_slots",
         "name": "Warlock Pact Magic Spell Slots",
-        "page": 53,
+        "page": src["page"],
         "category": "magic",
         "section": "Chapter 3: Classes - Warlock",
         "notes": (
@@ -197,8 +202,72 @@ _DRACONIC_ANCESTRY: dict[str, Any] = {
 }
 
 
+def _weather_table(
+    simple_name: str,
+    display_name: str,
+    rows: list[list[Any]],
+) -> dict[str, Any]:
+    """Build one Control Weather stage ladder from its source-authored rows."""
+
+    return {
+        "id": f"table:{simple_name}",
+        "simple_name": simple_name,
+        "name": display_name,
+        "page": 131,
+        "category": "exploration",
+        "section": "Spell: Control Weather",
+        "notes": (
+            "Structured from the table printed inside spell:control_weather; "
+            "the original spell prose remains unchanged in spells.json."
+        ),
+        "columns": [
+            {"name": "Stage", "type": "integer"},
+            {"name": "Condition", "type": "string"},
+        ],
+        "rows": rows,
+    }
+
+
+_CONTROL_WEATHER_TABLES = [
+    _weather_table(
+        "control_weather_precipitation",
+        "Control Weather: Precipitation",
+        [
+            [1, "Clear"],
+            [2, "Light clouds"],
+            [3, "Overcast or ground fog"],
+            [4, "Rain, hail, or snow"],
+            [5, "Torrential rain, driving hail, or blizzard"],
+        ],
+    ),
+    _weather_table(
+        "control_weather_temperature",
+        "Control Weather: Temperature",
+        [
+            [1, "Unbearable heat"],
+            [2, "Hot"],
+            [3, "Warm"],
+            [4, "Cool"],
+            [5, "Cold"],
+            [6, "Arctic cold"],
+        ],
+    ),
+    _weather_table(
+        "control_weather_wind",
+        "Control Weather: Wind",
+        [
+            [1, "Calm"],
+            [2, "Moderate wind"],
+            [3, "Strong wind"],
+            [4, "Gale"],
+            [5, "Storm"],
+        ],
+    ),
+]
+
+
 def derive_reference_tables(existing_tables: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Return the 6 derived reference tables.
+    """Return the nine derived or source-grounded reference tables.
 
     Caller is responsible for appending these to ``existing_tables`` before
     writing tables.json. The function is pure (no I/O) and idempotent: passing
@@ -214,7 +283,6 @@ def derive_reference_tables(existing_tables: list[dict[str, Any]]) -> list[dict[
             display_name="Spell Slots per Spell Level (Full Caster)",
             progression_id="table:bard_progression",
             slot_levels=_SPELL_SLOT_LEVELS_FULL,
-            page=11,
             section="Chapter 3: Classes - Bard (also Cleric, Druid, Sorcerer, Wizard)",
             notes=(
                 "Derived from the bard class progression; the spell slot columns "
@@ -229,7 +297,6 @@ def derive_reference_tables(existing_tables: list[dict[str, Any]]) -> list[dict[
             display_name="Paladin Spell Slots",
             progression_id="table:paladin_progression",
             slot_levels=_SPELL_SLOT_LEVELS_HALF,
-            page=42,
             section="Chapter 3: Classes - Paladin",
             notes=(
                 "Derived from the paladin class progression (half-caster slot "
@@ -243,7 +310,6 @@ def derive_reference_tables(existing_tables: list[dict[str, Any]]) -> list[dict[
             display_name="Ranger Spell Slots",
             progression_id="table:ranger_progression",
             slot_levels=_SPELL_SLOT_LEVELS_HALF,
-            page=46,
             section="Chapter 3: Classes - Ranger",
             notes=(
                 "Derived from the ranger class progression (half-caster slot "
@@ -252,4 +318,5 @@ def derive_reference_tables(existing_tables: list[dict[str, Any]]) -> list[dict[
         ),
         _derive_warlock_spell_slots(existing_tables),
         _DRACONIC_ANCESTRY,
+        *_CONTROL_WEATHER_TABLES,
     ]

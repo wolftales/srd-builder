@@ -48,7 +48,7 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from srd_builder.utils.metadata import ALL_DATASETS  # noqa: E402
+from srd_builder.utils.metadata import ALL_DATASETS, DATASET_TO_SCHEMA  # noqa: E402
 
 SEVERITY_ORDER = {"info": 0, "warning": 1, "critical": 2}
 
@@ -70,6 +70,8 @@ HYPHENATION_RE = re.compile(
 # Alphabetic run > 20 chars — almost always a missing space between two words.
 WORD_RUNON_RE = re.compile(r"\b[A-Za-z]{21,}\b")
 TEXT_FIELDS = ("text", "description", "summary")
+FIELD_STATUS_KEY = "x-srd-builder-status"
+CLASSIFIED_EMPTY_FIELD_STATUSES = {"internal", "reserved", "supported"}
 
 
 @dataclass(frozen=True)
@@ -79,6 +81,14 @@ class Finding:
     code: str
     detail: str
     item_id: str | None = None
+
+
+@dataclass(frozen=True)
+class FieldPopulation:
+    dataset: str
+    path: str
+    present: int
+    status: str
 
 
 def _load_items(dist_dir: Path, dataset: str) -> list[dict[str, Any]]:
@@ -442,11 +452,126 @@ def check_inventory(dist_dir: Path, counts: dict[str, int]) -> Iterable[Finding]
             )
 
 
+def _schema_property_nodes(
+    schema: dict[str, Any], prefix: tuple[str, ...] = ()
+) -> Iterator[tuple[tuple[str, ...], dict[str, Any]]]:
+    """Yield every declared property path, including nested array objects."""
+
+    for name, raw_node in schema.get("properties", {}).items():
+        if not isinstance(raw_node, dict):
+            continue
+        path = (*prefix, name)
+        yield path, raw_node
+        yield from _schema_property_nodes(raw_node, path)
+
+        items = raw_node.get("items")
+        if isinstance(items, dict):
+            yield from _schema_property_nodes(items, (*path, "[]"))
+
+        for branch_name in ("oneOf", "anyOf", "allOf"):
+            for branch in raw_node.get(branch_name, []):
+                if isinstance(branch, dict):
+                    yield from _schema_property_nodes(branch, path)
+
+
+def _values_at_path(value: Any, path: tuple[str, ...]) -> list[Any]:
+    values = [value]
+    for segment in path:
+        next_values: list[Any] = []
+        if segment == "[]":
+            for current in values:
+                if isinstance(current, list):
+                    next_values.extend(current)
+        else:
+            for current in values:
+                if isinstance(current, dict) and segment in current:
+                    next_values.append(current[segment])
+        values = next_values
+        if not values:
+            break
+    return values
+
+
+def _display_path(path: tuple[str, ...]) -> str:
+    rendered = ""
+    for segment in path:
+        if segment == "[]":
+            rendered += "[]"
+        else:
+            rendered += f".{segment}" if rendered else segment
+    return rendered
+
+
+def check_schema_contract(
+    distributions: dict[str, list[dict[str, Any]]],
+) -> tuple[list[Finding], list[FieldPopulation]]:
+    """Report schema population and top-level producer/schema drift."""
+
+    findings: list[Finding] = []
+    populations: list[FieldPopulation] = []
+
+    for dataset, items in distributions.items():
+        schema_name = DATASET_TO_SCHEMA[dataset]
+        schema_path = REPO_ROOT / "schemas" / f"{schema_name}.schema.json"
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        declared_top_level = set(schema.get("properties", {}))
+        emitted_top_level = {key for item in items for key in item}
+
+        for field in sorted(emitted_top_level - declared_top_level):
+            findings.append(
+                Finding(
+                    severity="critical",
+                    dataset=dataset,
+                    code="schema_output_drift",
+                    detail=f"emitted top-level field {field!r} is not declared by {schema_path.name}",
+                )
+            )
+
+        nodes_by_path: dict[tuple[str, ...], dict[str, Any]] = {}
+        for path, node in _schema_property_nodes(schema):
+            nodes_by_path.setdefault(path, node)
+
+        for path, _node in sorted(nodes_by_path.items()):
+            present = sum(len(_values_at_path(item, path)) for item in items)
+            explicit_status: str | None = None
+            for depth in range(len(path), 0, -1):
+                ancestor = nodes_by_path.get(path[:depth])
+                if ancestor is not None and FIELD_STATUS_KEY in ancestor:
+                    explicit_status = str(ancestor[FIELD_STATUS_KEY])
+                    break
+            status = explicit_status or ("supported" if present else "unclassified")
+            display_path = _display_path(path)
+            populations.append(
+                FieldPopulation(
+                    dataset=dataset,
+                    path=display_path,
+                    present=present,
+                    status=status,
+                )
+            )
+            if present == 0 and status not in CLASSIFIED_EMPTY_FIELD_STATUSES:
+                findings.append(
+                    Finding(
+                        severity="critical",
+                        dataset=dataset,
+                        code="unclassified_empty_schema_field",
+                        detail=(
+                            f"{display_path} is declared but absent from every record; "
+                            f"populate, retract, or mark {FIELD_STATUS_KEY}"
+                        ),
+                    )
+                )
+
+    return findings, populations
+
+
 # ---------------------------------------------------------------------------
 # Driver
 
 
-def audit(dist_dir: Path) -> tuple[list[Finding], dict[str, int]]:
+def audit(
+    dist_dir: Path,
+) -> tuple[list[Finding], dict[str, int], list[FieldPopulation]]:
     """Run every check; return findings list and per-dataset counts."""
     distributions = {ds: _load_items(dist_dir, ds) for ds in ALL_DATASETS}
     counts = {ds: len(items) for ds, items in distributions.items()}
@@ -466,7 +591,9 @@ def audit(dist_dir: Path) -> tuple[list[Finding], dict[str, int]]:
         findings.extend(check_unknown_words_in_names(dataset, items, spellchecker))
     findings.extend(check_cross_references(distributions))
     findings.extend(check_inventory(dist_dir, counts))
-    return findings, counts
+    schema_findings, populations = check_schema_contract(distributions)
+    findings.extend(schema_findings)
+    return findings, counts, populations
 
 
 def render_summary(findings: list[Finding], counts: dict[str, int]) -> str:
@@ -527,13 +654,18 @@ def main() -> int:
         print(f"error: dist directory does not exist: {args.dist}", file=sys.stderr)
         return 2
 
-    findings, counts = audit(args.dist)
+    findings, counts, populations = audit(args.dist)
 
     if args.output is not None:
+        try:
+            dist_label = str(args.dist.resolve().relative_to(REPO_ROOT))
+        except ValueError:
+            dist_label = str(args.dist)
         report = {
-            "dist": str(args.dist),
+            "dist": dist_label,
             "counts": counts,
             "summary": dict(Counter(f.severity for f in findings)),
+            "field_population": [asdict(population) for population in populations],
             "findings": [asdict(f) for f in findings],
         }
         args.output.parent.mkdir(parents=True, exist_ok=True)

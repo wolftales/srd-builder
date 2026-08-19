@@ -11,12 +11,12 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from ..constants import RULESETS
 from ..postprocess.text import clean_text
+from ..utils.condition_references import find_applied_conditions
+
 
 # Parsing constants
-EXPECTED_SRD_MARKER_PARTS = 2  # Expected parts after splitting on SRD marker
-
-
 def _segment_paragraphs_from_blocks(description_blocks: list[dict[str, Any]]) -> list[str]:
     """Segment spell description into paragraphs using block structure.
 
@@ -98,7 +98,9 @@ def _segment_paragraphs(text: str) -> list[str]:
     return paragraphs
 
 
-def parse_spell_records(raw_spells: list[dict[str, Any]]) -> list[dict[str, Any]]:  # noqa: C901
+def parse_spell_records(
+    raw_spells: list[dict[str, Any]], ruleset: str = "srd_5_1"
+) -> list[dict[str, Any]]:  # noqa: C901
     """Parse raw spell data into structured spell records.
 
     Args:
@@ -129,21 +131,11 @@ def parse_spell_records(raw_spells: list[dict[str, Any]]) -> list[dict[str, Any]
         description_text = clean_text(description_text)
         level_and_school = clean_text(raw_spell.get("level_and_school", ""))
 
-        # Fix edge case: multi-page spells where description ended up in header_text
-        # Pattern 1: description_text is empty, all text in header_text
-        # Pattern 2: description_text only has "At Higher Levels.", main description in header_text
-        if "System Reference Document" in header_text:
-            # Split at the SRD marker - everything after is the description
-            parts = re.split(r"System\s+Reference\s+Document\s+5\.1\s+\d+", header_text, maxsplit=1)
-            if len(parts) == EXPECTED_SRD_MARKER_PARTS:
-                header_text = parts[0].strip()
-                extracted_desc = parts[1].strip()
-                # If description_text is empty or just "At Higher Levels.", use extracted
-                if not description_text or description_text == "At Higher Levels.":
-                    description_text = extracted_desc
-                else:
-                    # Prepend extracted description to existing text
-                    description_text = extracted_desc + " " + description_text
+        if (
+            "System Reference Document" in header_text
+            or "System Reference Document" in description_text
+        ):
+            raise ValueError(f"Spell {name!r} contains an unfiltered page footer")
 
         # Parse level and school (also check for ritual marker)
         level, school = _parse_level_and_school(level_and_school)
@@ -152,36 +144,35 @@ def parse_spell_records(raw_spells: list[dict[str, Any]]) -> list[dict[str, Any]
         ritual = "(ritual)" in level_and_school.lower()
 
         # Parse header fields (format: "Casting Time: X\nRange: Y\nComponents: Z\nDuration: W")
-        casting_time = "1 action"
-        range_value: dict[str, Any] = {"type": "self"}
-        components_value = {"verbal": False, "somatic": False, "material": False}
-        duration_value: dict[str, Any] = {
-            "requires_concentration": False,
-            "length": "instantaneous",
-        }
+        casting_time_text = _required_header_field(
+            name,
+            "Casting Time",
+            r"Casting Time:\s*(.+?)(?=\s+Range:|\s+Components?:|\s+Duration:|$)",
+            header_text,
+        )
+        range_text = _required_header_field(
+            name,
+            "Range",
+            r"Range:\s*(.+?)(?=\s+Components?:|\s+Duration:|$)",
+            header_text,
+        )
+        components_text = _required_header_field(
+            name,
+            "Components",
+            r"Components?:\s*(.+?)(?=\s+Duration:|$)",
+            header_text,
+        )
+        duration_text = _required_header_field(
+            name,
+            "Duration",
+            r"Duration:\s*(.+?)$",
+            header_text,
+        )
 
-        # Extract individual header fields
-        # Header may be multi-line or single-line with field markers
-        # Use regex to extract fields by looking for label patterns
-        # Fields end at next label (word followed by colon)
-
-        # Extract Casting Time
-        if match := re.search(
-            r"Casting Time:\s*(.+?)(?=\s+Range:|\s+Components:|\s+Duration:|$)", header_text
-        ):
-            casting_time = _parse_casting_time(match.group(1).strip())
-
-        # Extract Range
-        if match := re.search(r"Range:\s*(.+?)(?=\s+Components:|\s+Duration:|$)", header_text):
-            range_value = _parse_range(match.group(1).strip())
-
-        # Extract Components
-        if match := re.search(r"Components:\s*(.+?)(?=\s+Duration:|$)", header_text):
-            components_value = _parse_components(match.group(1).strip())
-
-        # Extract Duration
-        if match := re.search(r"Duration:\s*(.+?)$", header_text):
-            duration_value = _parse_duration(match.group(1).strip())
+        casting_time = _parse_casting_time(casting_time_text)
+        range_value = _parse_range(range_text)
+        components_value = _parse_components(components_text)
+        duration_value = _parse_duration(duration_text)
 
         # Extract effects and scaling from description
         effects = _extract_effects(description_text)
@@ -209,6 +200,7 @@ def parse_spell_records(raw_spells: list[dict[str, Any]]) -> list[dict[str, Any]
             "components": components_value,
             "description": description_paragraphs,
             "page": raw_spell.get("pages", [0])[0] if raw_spell.get("pages") else 0,
+            "source": RULESETS[ruleset]["source_id"],
         }
 
         # Add optional fields
@@ -223,6 +215,23 @@ def parse_spell_records(raw_spells: list[dict[str, Any]]) -> list[dict[str, Any]
         parsed.append(spell)
 
     return parsed
+
+
+def _required_header_field(
+    spell_name: str,
+    field_name: str,
+    pattern: str,
+    header_text: str,
+) -> str:
+    """Return one required spell-header field or fail instead of inventing a default."""
+
+    match = re.search(pattern, header_text)
+    if not match:
+        raise ValueError(f"Spell {spell_name!r} is missing required header field {field_name!r}")
+    value = clean_text(match.group(1))
+    if not value:
+        raise ValueError(f"Spell {spell_name!r} has an empty header field {field_name!r}")
+    return value
 
 
 def _parse_level_and_school(level_school_text: str) -> tuple[int, str]:
@@ -286,18 +295,24 @@ def _parse_range(text: str) -> dict[str, Any]:
     text_clean = text.strip()
     text_lower = text_clean.lower()
 
-    # Pattern: "Self (15-foot cone)" or "Self (10-foot radius)"
+    # Pattern: "Self (15-foot cone)", "Self (10-foot-radius sphere)",
+    # or "Self (10-foot-radius hemisphere)".
     # Handle various dash/hyphen characters (-, ­, ‐, ‑, –, —)
-    self_area_match = re.match(
-        r"self\s*\((\d+)[\s\-\u00ad\u2010-\u2014]*(?:foot|feet|mile|miles)\s+(radius|sphere|cone|cube|line|cylinder)\)",
+    self_area_match = re.fullmatch(
+        r"self\s*\((\d+)[\s\-\u00ad\u2010-\u2014]*"
+        r"(foot|feet|mile|miles)"
+        r"[\s\-\u00ad\u2010-\u2014]+(?:radius\s+)?"
+        r"(radius|sphere|hemisphere|cone|cube|line|cylinder)\)",
         text_lower,
     )
     if self_area_match:
         size_value = int(self_area_match.group(1))
-        shape = self_area_match.group(2)
+        unit_text = self_area_match.group(2)
+        unit = "feet" if unit_text in {"foot", "feet"} else "miles"
+        shape = self_area_match.group(3)
         return {
             "type": "self",
-            "area": {"shape": shape, "size": {"value": size_value, "unit": "feet"}},
+            "area": {"shape": shape, "size": {"value": size_value, "unit": unit}},
         }
 
     # Simple special ranges
@@ -309,9 +324,11 @@ def _parse_range(text: str) -> dict[str, Any]:
         return {"type": "sight"}
     if text_lower == "unlimited":
         return {"type": "unlimited"}
+    if text_lower == "special":
+        return {"type": "special"}
 
     # Numeric range (e.g., "150 feet", "1 mile")
-    ranged_match = re.match(r"(\d+)\s+(feet|miles|foot|mile)", text_lower)
+    ranged_match = re.fullmatch(r"(\d+)\s+(feet|miles|foot|mile)", text_lower)
     if ranged_match:
         value = int(ranged_match.group(1))
         unit_text = ranged_match.group(2)
@@ -319,8 +336,7 @@ def _parse_range(text: str) -> dict[str, Any]:
         unit = "feet" if unit_text in ("foot", "feet") else "miles"
         return {"type": "ranged", "distance": {"value": value, "unit": unit}}
 
-    # Fallback to self for unparseable ranges
-    return {"type": "self"}
+    raise ValueError(f"Unsupported spell range: {text!r}")
 
 
 def _parse_duration(text: str) -> dict[str, Any]:
@@ -356,10 +372,12 @@ def _parse_components(text: str) -> dict[str, Any]:
     """
     import re
 
+    component_codes = text.split("(", 1)[0].upper()
+    codes = set(re.findall(r"(?<![A-Z])([VSM])(?![A-Z])", component_codes))
     components: dict[str, Any] = {
-        "verbal": "V" in text.upper(),
-        "somatic": "S" in text.upper(),
-        "material": "M" in text.upper(),
+        "verbal": "V" in codes,
+        "somatic": "S" in codes,
+        "material": "M" in codes,
     }
 
     # Extract material description from parentheses
@@ -382,11 +400,12 @@ def _extract_damage(description: str) -> dict[str, str] | None:
     import re
 
     damage_pattern = r"(\d+d\d+)\s+(acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder)\s+damage"
-    damage_match = re.search(damage_pattern, description, re.IGNORECASE)
-    if damage_match:
-        damage_type = damage_match.group(2).lower()
+    matches = list(re.finditer(damage_pattern, description, re.IGNORECASE))
+    unique_damage = {(match.group(1).lower(), match.group(2).lower()) for match in matches}
+    if len(unique_damage) == 1:
+        dice, damage_type = next(iter(unique_damage))
         return {
-            "dice": damage_match.group(1),
+            "dice": dice,
             "type": damage_type,
             "type_id": f"damage:{damage_type}",
         }
@@ -404,21 +423,62 @@ def _extract_save(description: str) -> dict[str, str] | None:
     """
     import re
 
-    save_pattern = (
-        r"(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)\s+saving\s+throw"
+    ability_pattern = (
+        r"(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)\s+saving\s+throws?"
     )
-    save_match = re.search(save_pattern, description, re.IGNORECASE)
-    if save_match:
-        ability = save_match.group(1).lower()
-        ability_id = f"ability:{ability}"
-        # Determine success behavior (schema values: 'none', 'half', 'negates', 'other')
-        on_success = "half"
-        if "half as much damage" in description.lower():
-            on_success = "half"
-        elif "negates" in description.lower():
-            on_success = "negates"
+    all_save_mentions = list(re.finditer(ability_pattern, description, re.IGNORECASE))
+    required_save = re.search(
+        r"(?:must\s+(?:make|succeed\s+on)|makes?)\s+(?:a\s+)?" + ability_pattern,
+        description,
+        re.IGNORECASE,
+    )
+    if required_save is None:
+        return None
 
-        return {"ability": ability, "ability_id": ability_id, "on_success": on_success}
+    lowered = description.lower()
+    required_sentence_end = description.find(".", required_save.end())
+    required_sentence = description[
+        required_save.start() : required_sentence_end
+        if required_sentence_end >= 0
+        else len(description)
+    ]
+    required_sentence_lower = required_sentence.lower()
+    mentioned_abilities = {match.group(1).lower() for match in all_save_mentions}
+
+    if (
+        "half as much damage" in required_sentence_lower
+        or "takes half damage" in required_sentence_lower
+    ):
+        # Explicit success damage in the same sentence as the required save
+        # outranks a generic ``or`` token (for example Symbol's
+        # "failed save, or half as much ... on a successful save").
+        on_success = "half"
+    elif re.search(r"\bor\b", required_sentence, re.IGNORECASE):
+        # "must succeed ... or <effect>" explicitly makes success avoid the
+        # named effect, even when the spell later repeats the same save.
+        on_success = "negates"
+    elif len(mentioned_abilities) != 1:
+        # A later outcome tied to a different ability cannot be represented by
+        # this bounded single-save shape without misattribution.
+        return None
+    elif "half as much damage" in lowered or "takes half damage" in lowered:
+        # A sole save ability may state its success outcome in the following
+        # sentence (the common damage-spell form).
+        on_success = "half"
+    elif re.search(
+        r"on a successful save,?[^.]*\b(?:no effect|takes no damage|spell ends)\b",
+        lowered,
+    ):
+        on_success = "negates"
+    else:
+        return None
+
+    ability = required_save.group(1).lower()
+    return {
+        "ability": ability,
+        "ability_id": f"ability:{ability}",
+        "on_success": on_success,
+    }
     return None
 
 
@@ -597,6 +657,9 @@ def _extract_effects(description: str) -> dict[str, Any]:
 
     if area := _extract_area(description):
         effects["area"] = area
+
+    if conditions := find_applied_conditions(description):
+        effects["conditions"] = conditions
 
     return effects
 

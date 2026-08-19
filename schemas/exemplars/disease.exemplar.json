@@ -9,18 +9,75 @@
     "example aliases"
   ],
   "contagion": {
-    "method": "example method",
+    "methods": [
+      "contact"
+    ],
     "description": "example description"
   },
   "save": {
+    "role": "infection",
     "ability": "strength",
+    "ability_id": "ability:example",
     "dc": 1,
     "frequency": "example frequency"
   },
-  "effects": [
-    "example effects"
+  "effects": {
+    "conditions": [
+      "condition:example"
+    ],
+    "notes": [
+      "example notes"
+    ]
+  },
+  "incubation": {
+    "value": 1,
+    "unit": "hour"
+  },
+  "duration": {},
+  "checks": [
+    {
+      "role": "symptom",
+      "ability": "strength",
+      "ability_id": "ability:example",
+      "dc": 1,
+      "trigger": "example trigger",
+      "repeat": "end_of_each_turn",
+      "on_failure": {
+        "damage": {
+          "average": 0,
+          "formula": "1d8",
+          "type": "example type",
+          "type_id": "damage:example"
+        },
+        "conditions": [
+          "condition:example"
+        ],
+        "duration": {
+          "value": 1,
+          "unit": "round"
+        },
+        "failure_threshold": {
+          "count": 1,
+          "effect": "example effect"
+        }
+      },
+      "on_success": {
+        "ends_conditions": [
+          "condition:example"
+        ],
+        "dc_reduction": {
+          "formula": "1d8",
+          "targets": [
+            "this_check"
+          ]
+        },
+        "recovers_at_dc": 0
+      }
+    }
   ],
-  "incubation": "example incubation",
-  "duration": "example duration",
+  "pages": [
+    1,
+    2
+  ],
   "_meta": {}
 }

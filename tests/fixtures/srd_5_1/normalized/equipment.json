@@ -3,8 +3,7 @@
     "source": "SRD_CC_v5.1",
     "ruleset_version": "5.1",
     "game_system": "dnd5e",
-    "schema_version": "2.3.0",
-    "generated_by": "srd-builder v0.38.0"
+    "schema_version": "2.5.0"
   },
   "items": [
     {
@@ -30,7 +29,7 @@
       "damage": {
         "dice": "1d8",
         "type": "slashing",
-        "type_id": "slashing"
+        "type_id": "damage:slashing"
       },
       "versatile_damage": {
         "dice": "1d10"

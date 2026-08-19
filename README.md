@@ -8,9 +8,10 @@ you can reproduce datasets locally without shipping proprietary PDFs.
 
 ## Project scope
 
-This project is a personal, reproducible SRD builder. It is **not** a dataset mirror. Future
-iterations will support multiple rulesets (5.2.1, OGL/ORC material, Pathfinder) once the
-scaffolding here is hardened.
+This project is a personal, reproducible SRD 5.1 builder. It is **not** a dataset mirror or a
+promise of a universal RPG model. Broader document extraction and cross-ruleset research now
+belong to the separate Scribe direction; this repository finishes and maintains the public SRD
+5.1 producer contract.
 
 ## Getting started
 
@@ -42,10 +43,8 @@ monsters = json.loads(Path("dist/srd_5_1/monsters.json").read_text())
 print(f"{len(monsters['items'])} monsters, schema {monsters['_meta']['schema_version']}")
 ```
 
-Without a PDF, the static datasets still build (classes, lineages, conditions, skills, etc.);
-PDF-extracted datasets (monsters, spells, equipment, magic_items) come back empty. The
-`raw/` subdirectory under `rulesets/srd_5_1/` is for build-generated `*_raw.json`
-intermediates, not the PDF.
+A release-grade rebuild requires the source PDF. The `raw/` subdirectory under
+`rulesets/srd_5_1/` is for build-generated `*_raw.json` intermediates, not the PDF itself.
 
 See [Build & validate](#build--validate) below for variations (data-only build, smoke checks,
 release verification).
@@ -53,29 +52,29 @@ release verification).
 ## Datasets
 
 <!-- AUTO-SYNC:readme:totals-prefix START -->
-Latest build: **1,693 items across 16 datasets** (counts and schema versions are written to
+Latest build: **1,697 items across 16 datasets** (counts and schema versions are written to
 `dist/srd_5_1/meta.json` on every build).
 <!-- AUTO-SYNC:readme:totals-prefix END -->
 
 <!-- AUTO-SYNC:readme:dataset-table START -->
 | Dataset | Count | Schema |
 |---|---:|---|
-| Spells | 319 | 2.0.0 |
-| Monsters | 317 | 2.1.0 |
-| Equipment | 259 | 2.3.0 |
-| Features | 245 | 4.0.0 |
-| Magic Items | 240 | 2.0.0 |
-| Rules | 167 | 3.1.0 |
-| Tables | 41 | 3.1.0 |
+| Spells | 319 | 2.2.0 |
+| Monsters | 317 | 2.3.0 |
+| Equipment | 259 | 2.5.0 |
+| Features | 245 | 4.1.0 |
+| Magic Items | 240 | 3.1.0 |
+| Rules | 168 | 3.4.0 |
+| Tables | 44 | 3.2.0 |
 | Skills | 18 | 1.0.0 |
-| Conditions | 15 | 3.0.0 |
-| Poisons | 14 | 2.1.0 |
-| Damage Types | 13 | 1.1.0 |
-| Lineages | 13 | 2.0.0 |
-| Classes | 12 | 2.1.0 |
+| Conditions | 15 | 3.2.0 |
+| Poisons | 14 | 3.0.0 |
+| Damage Types | 13 | 1.2.0 |
+| Lineages | 13 | 2.2.0 |
+| Classes | 12 | 3.1.0 |
 | Weapon Properties | 11 | 1.0.0 |
 | Ability Scores | 6 | 1.0.0 |
-| Diseases | 3 | 3.0.0 |
+| Diseases | 3 | 4.2.0 |
 <!-- AUTO-SYNC:readme:dataset-table END -->
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full pipeline and schema-evolution
@@ -87,7 +86,7 @@ policy.
 
 ```bash
 make bundle             # Full bundle: data + schemas + docs + bundle README (default for releases)
-make build              # Data-only: 16 JSON files + index.json + meta.json (faster, dev iteration)
+make output             # Data-only: 16 JSON files + index.json + meta.json (faster, dev iteration)
 
 # Or directly:
 PYTHONPATH=src python -m srd_builder.build --ruleset srd_5_1 --out dist           # data only
@@ -98,34 +97,35 @@ PYTHONPATH=src python -m srd_builder.build --ruleset srd_5_1 --out dist --bundle
 
 <!-- AUTO-SYNC:readme:bundle-tree START -->
 ```
-dist/srd_5_1/
-├── ability_scores.json     # 6
-├── classes.json            # 12
-├── conditions.json         # 15
-├── damage_types.json       # 13
-├── diseases.json           # 3
-├── equipment.json          # 259
-├── features.json           # 245
-├── lineages.json           # 13
-├── magic_items.json        # 240
-├── monsters.json           # 317
-├── poisons.json            # 14
-├── rules.json              # 167
-├── skills.json             # 18
-├── spells.json             # 319
-├── tables.json             # 41
-├── weapon_properties.json  # 11
-├── index.json             # Cross-dataset lookup with aliases
-├── meta.json              # Versions, license, inventory, schema map
-├── build_report.json      # Build provenance (timestamp, builder version, sources)
-├── quality_report.json    # Audit findings from scripts/quality_report.py
-├── README.md              # Auto-generated consumer-facing README
-├── schemas/               # 16 schemas + schemas/exemplars/ (one valid instance each)
-└── docs/                  # SCHEMAS.md, DATA_DICTIONARY.md
+dist/
+├── build_report.json       # Adjacent build provenance; not part of deterministic bundle
+├── data_quality_report.json # Adjacent release-audit report
+└── srd_5_1/
+    ├── ability_scores.json     # 6
+    ├── classes.json            # 12
+    ├── conditions.json         # 15
+    ├── damage_types.json       # 13
+    ├── diseases.json           # 3
+    ├── equipment.json          # 259
+    ├── features.json           # 245
+    ├── lineages.json           # 13
+    ├── magic_items.json        # 240
+    ├── monsters.json           # 317
+    ├── poisons.json            # 14
+    ├── rules.json              # 168
+    ├── skills.json             # 18
+    ├── spells.json             # 319
+    ├── tables.json             # 44
+    ├── weapon_properties.json  # 11
+    ├── index.json             # Cross-dataset lookup + terminology migration maps
+    ├── meta.json              # Versions, license, dataset and schema manifests
+    ├── README.md              # Auto-generated consumer-facing README
+    ├── schemas/               # 16 record schemas + exemplars; 2 envelope schemas
+    └── docs/                  # COMPATIBILITY, DATA_DICTIONARY, SCHEMAS
 ```
 <!-- AUTO-SYNC:readme:bundle-tree END -->
 
-`make build` produces the same JSON files but skips `schemas/`, `docs/`, the bundle README,
+`make output` produces the same JSON files but skips `schemas/`, `docs/`, the bundle README,
 and the schema exemplars.
 
 **Pipeline (per-dataset):**
@@ -146,7 +146,7 @@ and the schema exemplars.
    spells, equipment, rules — keep custom per-record cleaners because they carry
    real domain logic or take extra kwargs the engine cannot model.
 4. **Assemble** — `src/srd_builder/assemble/` builds the cross-dataset `index.json`.
-5. **Validate** — `src/srd_builder/validate.py` runs every dataset against its JSON Schema
+5. **Validate** — `src/srd_builder/utils/validate.py` runs every dataset against its JSON Schema
    (`schemas/<dataset>.schema.json`) using `Draft202012Validator`.
 
 **Validation & smoke checks:**
@@ -155,7 +155,7 @@ and the schema exemplars.
 make smoke              # Item counts + meta.json structure (data-only build)
 make smoke MODE=bundle  # + schemas/, docs/, bundle README, exemplars present
 make release-check      # Determinism: full rebuild + hash compare + counts
-PYTHONPATH=src python -m srd_builder.validate --ruleset srd_5_1   # Full schema validation
+PYTHONPATH=src python -m srd_builder.utils.validate --ruleset srd_5_1  # Full schema validation
 ```
 
 See [docs/VERIFICATION_CHECKLIST.md](docs/VERIFICATION_CHECKLIST.md) for the full release
@@ -169,10 +169,11 @@ rebuilds twice and diffs the hashes.
 
 ## Identifier policy
 
-Every dataset entry exposes both `id` and `simple_name`. Identifiers are lowercase ASCII
-snake_case matching `[a-z0-9_]+`. Top-level IDs carry a dataset prefix (e.g. `monster:`,
-`spell:`, `feature:<owner>:<name>` as of v0.25.0). Cross-references between datasets always
-use IDs, never display names.
+Every record exposes an exact `id`; most also carry `simple_name` for search. Treat IDs as
+opaque, source-local keys: some contain section paths or owner qualification, and the current
+bundle deliberately retains multiple source taxonomies. Enumerate a dataset through its
+`items` array and resolve cross-references by exact ID or `index.json`; never parse a prefix to
+infer domain behavior.
 
 ## Use cases
 
@@ -213,7 +214,7 @@ ruff format --check .
 pytest -q
 ```
 
-**Tests:** 690 passing. Golden tests live in `tests/test_golden_<dataset>.py` and pin
+**Tests:** 885 passing with 11 configured PDF/environment skips. Golden tests live in `tests/test_golden_<dataset>.py` and pin
 parse + postprocess output against fixtures under `tests/fixtures/srd_5_1/`. PDF-extraction
 provenance reproducer tests live in
 [tests/test_pdf_provenance.py](tests/test_pdf_provenance.py); see
@@ -223,10 +224,13 @@ provenance reproducer tests live in
 
 srd-builder uses two version numbers:
 
-- **Package version** (currently `v0.39.1`, read from `pyproject.toml` at runtime via
-  `importlib.metadata`) — the builder release.
+- **Package version** (currently `v1.0.1`; read directly from `pyproject.toml`
+  in a source checkout and from package metadata in an installed wheel) — the
+  builder release.
 - **Schema version** — each dataset schema in `schemas/*.schema.json` evolves independently
-  (currently `1.0.0`–`3.0.0`). Schema versions are written into `dist/srd_5_1/meta.json`
+  <!-- AUTO-SYNC:readme:schema-range START -->
+  (currently `1.0.0`–`4.2.0`). Schema versions are written into `dist/srd_5_1/meta.json`
+  <!-- AUTO-SYNC:readme:schema-range END -->
   and each dataset's `_meta.schema_version`.
 
 Bump the package version with:
@@ -237,6 +241,21 @@ python scripts/bump_version.py 0.27.6 --no-commit   # preview only
 ```
 
 See [docs/ARCHITECTURE.md § Version Management](docs/ARCHITECTURE.md) for the policy.
+
+`0.40.1` is an immutable rejected checkpoint: independent review found
+source-fidelity, reference, provenance, documentation, and publication-safety
+blockers. `0.40.2` corrected those defects but shipped a stale schema-version
+table in `docs/SCHEMAS.md`; it also remains immutable and rejected. `0.40.3`
+added mechanical drift protection, but independent review found four remaining
+producer-contract defects. `0.40.4` corrected those defects, but review found a
+bare nested table ID, a stale bundled schema guide, and an overbroad provenance
+claim. `0.40.5` corrected those findings, but a recursive serialization audit
+found one escaped Unicode value in a nested schema and an inaccurate array
+formatting example. `0.40.6` corrected that byte-format contract cluster, passed
+the final independent review with no v1 blockers, and is promoted unchanged at
+the consumer-contract level to `1.0.0`. Patch `1.0.1` preserves that stable
+surface while correcting two additive structured-mechanics omissions and one
+PDF extraction-quality test page index.
 
 ## Repository layout
 

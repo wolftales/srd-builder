@@ -65,34 +65,15 @@ def test_build_module_uses_version_constant():
             pytest.fail(f"build.py:{i} appears to hardcode a version: {line.strip()}")
 
 
-def test_normalized_fixture_version_matches():
-    """Normalized fixture should match current __version__."""
+def test_normalized_fixture_excludes_producer_version():
+    """Producer versions belong only in the adjacent build report."""
     fixture_path = Path("tests/fixtures/srd_5_1/normalized/monsters.json")
     if not fixture_path.exists():
         pytest.skip("Normalized fixture not found")
 
     data = json.loads(fixture_path.read_text(encoding="utf-8"))
-    expected_generated_by = f"srd-builder v{__version__}"
-
     assert "_meta" in data, "Fixture missing _meta section"
-    assert "generated_by" in data["_meta"], "Fixture _meta missing generated_by"
-
-    actual = data["_meta"]["generated_by"]
-    assert actual == expected_generated_by, (
-        f"Fixture has outdated version. Expected '{expected_generated_by}', "
-        f"got '{actual}'. Run: python -c \"from pathlib import Path; "
-        f"import json; from srd_builder import __version__; "
-        f"from srd_builder.parse.parse_monsters import parse_monster_records; "
-        f"from srd_builder.postprocess import clean_monster_record; "
-        f"raw = json.loads(Path('tests/fixtures/srd_5_1/raw/monsters.json').read_text()); "
-        f"parsed = parse_monster_records(raw); "
-        f"processed = [clean_monster_record(m) for m in parsed]; "
-        f"doc = {{'_meta': {{'ruleset': 'srd_5_1', 'schema_version': '1.2.0', "
-        f"'source': 'SRD_CC_v5.1', 'build_report': '../build_report.json', "
-        f"'generated_by': f'srd-builder v{{__version__}}'}}, 'items': processed}}; "
-        f"Path('tests/fixtures/srd_5_1/normalized/monsters.json').write_text("
-        f"json.dumps(doc, indent=2, ensure_ascii=False) + '\\n')\""
-    )
+    assert "generated_by" not in data["_meta"]
 
 
 def test_golden_test_uses_version_constant():

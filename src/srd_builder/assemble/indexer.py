@@ -563,7 +563,8 @@ def build_cross_reference_indexes(
             spells_by_condition: defaultdict[str, list[str]] = defaultdict(list)
             for spell in spells:
                 spell_id = fallback_id(spell)
-                inflicts = spell.get("inflicts_conditions", [])
+                effects = spell.get("effects") or {}
+                inflicts = effects.get("conditions", []) if isinstance(effects, dict) else []
                 if isinstance(inflicts, list):
                     for item in inflicts:
                         condition_id = item.get("condition_id") if isinstance(item, dict) else item

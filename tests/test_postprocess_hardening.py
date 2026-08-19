@@ -1,6 +1,11 @@
 import pytest
 
-from srd_builder.postprocess import dedup_defensive_lists, prune_empty_fields
+from srd_builder.postprocess import (
+    clean_equipment_record,
+    clean_monster_record,
+    dedup_defensive_lists,
+    prune_empty_fields,
+)
 
 
 @pytest.fixture
@@ -71,3 +76,23 @@ def test_dedup_defensive_lists_preserves_first_occurrence(base_monster: dict) ->
         {"type": "charmed"},
         {"type": "paralyzed", "qualifier": "while in sunlight"},
     ]
+
+
+def test_top_level_names_collapse_pdf_hyphen_runs() -> None:
+    equipment = clean_equipment_record(
+        {"name": "Ladder (10-\u00ad\u2010foot)", "simple_name": "ladder_10_foot"}
+    )
+    monster = clean_monster_record(
+        {
+            "id": "monster:half_red_dragon_veteran",
+            "name": "Half-\u00ad\u2010Red Dragon Veteran",
+            "simple_name": "half_red_dragon_veteran",
+            "armor_class": {"value": 1},
+            "hit_points": 1,
+            "ability_scores": {},
+            "actions": [],
+        }
+    )
+
+    assert equipment["name"] == "Ladder (10-foot)"
+    assert monster["name"] == "Half-Red Dragon Veteran"

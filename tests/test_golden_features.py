@@ -7,16 +7,6 @@ from srd_builder.postprocess.engine import clean_records
 from srd_builder.postprocess.ids import normalize_id
 from srd_builder.utils.metadata import meta_block, read_schema_version
 
-# Each fixture entry is hand-paired with its canonical owner because the
-# raw fixture intentionally contains a sparse, hand-picked sample (one
-# feature per family) rather than the full PDF stream the
-# ``parse_features`` resolver expects.
-_FIXTURE_OWNERS: dict[str, tuple[str, str]] = {
-    "Rage": ("class", "barbarian"),
-    "Evasion": ("class", "rogue"),
-    "Languages": ("lineage", "tiefling"),
-}
-
 
 def test_feature_dataset_matches_normalized_fixture(assert_golden_matches) -> None:
     """Test that parse + postprocess produces expected normalized output."""
@@ -28,7 +18,7 @@ def test_feature_dataset_matches_normalized_fixture(assert_golden_matches) -> No
 
     parsed = []
     for rf in raw_features:
-        owner_kind, owner_simple = _FIXTURE_OWNERS[rf["name"]]
+        owner_kind, owner_simple = rf["owner_id"].split(":", 1)
         simple_name = normalize_id(rf["name"])
         parsed.append(
             {

@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://wolftales.github.io/srd-builder/schemas/equipment.schema.json",
-  "version": "2.3.0",
-  "last_modified": "2026-06-22",
-  "title": "SRD 5.1 Equipment Item",
+  "$id": "https://wolftales.github.io/srd-builder/schemas/srd_5_1/equipment.schema.json",
+  "version": "2.5.0",
+  "last_modified": "2026-08-18",
+  "title": "SRD 5.1 Equipment Item Record",
   "description": "Equipment items from SRD 5.1. Core fields describe base equipment, optional fields reserve space for future magic items and internal metadata.",
   "type": "object",
   "required": [
@@ -36,7 +36,8 @@
         "type": "string"
       },
       "uniqueItems": true,
-      "description": "Alternative names or search terms for this item (e.g., 'flask' and 'tankard' for 'Flask or tankard')"
+      "description": "Reserved for source-authored alternative names; not emitted in SRD 5.1",
+      "x-srd-builder-status": "reserved"
     },
     "description": {
       "type": "string",
@@ -170,8 +171,8 @@
         },
         "type_id": {
           "type": "string",
-          "pattern": "^[a-z_:]+$",
-          "description": "Normalized damage type identifier for cross-referencing"
+          "pattern": "^damage:[a-z0-9_]+$",
+          "description": "Canonical damage type identifier for cross-referencing"
         }
       }
     },
@@ -270,7 +271,8 @@
         "integer",
         "null"
       ],
-      "description": "Default quantity packaged with the item as an integer. If null, no default quantity is specified or not applicable. Legacy string formats (e.g., 'bolts (20)', '50 gp') are not supported; only integer values are stored."
+      "description": "Reserved for a future packaged-quantity pass; not emitted in SRD 5.1",
+      "x-srd-builder-status": "reserved"
     },
     "page": {
       "type": "integer",
@@ -287,7 +289,8 @@
         "null"
       ],
       "pattern": "^item:[a-z0-9_]+$",
-      "description": "FUTURE: Base item this entry is derived from"
+      "description": "FUTURE: Base item this entry is derived from",
+      "x-srd-builder-status": "reserved"
     },
     "is_magic": {
       "type": "boolean",
@@ -308,18 +311,21 @@
         "artifact",
         null
       ],
-      "description": "FUTURE: Magic item rarity"
+      "description": "FUTURE: Magic item rarity",
+      "x-srd-builder-status": "reserved"
     },
     "requires_attunement": {
       "type": [
         "boolean",
         "null"
       ],
-      "description": "FUTURE: Whether the magic item requires attunement"
+      "description": "FUTURE: Whether the magic item requires attunement",
+      "x-srd-builder-status": "reserved"
     },
     "modifiers": {
       "type": "array",
       "description": "FUTURE: Free-form modifier descriptions",
+      "x-srd-builder-status": "reserved",
       "items": {
         "type": "string"
       }
@@ -329,7 +335,8 @@
         "string",
         "null"
       ],
-      "description": "INTERNAL: Section context captured during extraction"
+      "description": "INTERNAL: Section context captured during extraction",
+      "x-srd-builder-status": "internal"
     },
     "table_header": {
       "type": [
@@ -337,6 +344,7 @@
         "null"
       ],
       "description": "INTERNAL: Column headers detected for the source table",
+      "x-srd-builder-status": "internal",
       "items": {
         "type": "string"
       }
@@ -366,7 +374,8 @@
     },
     "_meta": {
       "type": "object",
-      "description": "INTERNAL: Builder metadata (timestamps, notes)"
+      "description": "INTERNAL: Builder metadata (timestamps, notes)",
+      "x-srd-builder-status": "internal"
     },
     "_provenance": {
       "type": "object",

@@ -27,7 +27,7 @@
   "damage": {
     "dice": "1d8",
     "type": "bludgeoning",
-    "type_id": "example"
+    "type_id": "damage:example"
   },
   "versatile_damage": {
     "dice": "1d8"

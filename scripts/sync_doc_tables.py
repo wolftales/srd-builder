@@ -26,6 +26,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_META = REPO_ROOT / "dist" / "srd_5_1" / "meta.json"
+DEFAULT_BUILD_REPORT = REPO_ROOT / "dist" / "build_report.json"
 
 # ---------------------------------------------------------------------------
 # Curated text — edit when you want the human-facing prose to change.
@@ -108,6 +109,25 @@ SCHEMA_FOR_DATASET: dict[str, str] = {
     "weapon_properties": "weapon_property",
 }
 
+PRIMARY_NAMESPACE: dict[str, str] = {
+    "ability_scores": "`ability:`",
+    "classes": "`class:`",
+    "conditions": "`condition:`",
+    "damage_types": "`damage:`",
+    "diseases": "`disease:`",
+    "equipment": "`item:`",
+    "features": "`feature:`",
+    "lineages": "`lineage:`",
+    "magic_items": "`magic_item:`",
+    "monsters": "`monster:`, `creature:`, `npc:`",
+    "poisons": "`poison:`",
+    "rules": "`rule:`",
+    "skills": "`skill:`",
+    "spells": "`spell:`",
+    "tables": "`table:`",
+    "weapon_properties": "`weapon_property:`",
+}
+
 # ---------------------------------------------------------------------------
 # Meta loading
 # ---------------------------------------------------------------------------
@@ -117,6 +137,13 @@ def load_meta(path: Path) -> dict:
     if not path.exists():
         sys.exit(f"error: {path} not found. Run `make bundle` first so meta.json exists.")
     return json.loads(path.read_text())
+
+
+def load_builder_version(path: Path) -> str:
+    if not path.exists():
+        sys.exit(f"error: {path} not found. Run `make bundle` first.")
+    report = json.loads(path.read_text())
+    return report["builder_version"]
 
 
 def schema_for(meta: dict, dataset: str) -> str:
@@ -182,28 +209,36 @@ def render_readme_bundle_tree(meta: dict) -> str:
     return "\n".join(
         [
             "```",
-            "dist/srd_5_1/",
-            *body_lines,
-            "├── index.json             # Cross-dataset lookup with aliases",
-            "├── meta.json              # Versions, license, inventory, schema map",
-            "├── build_report.json      # Build provenance (timestamp, builder version, sources)",
-            "├── quality_report.json    # Audit findings from scripts/quality_report.py",
-            "├── README.md              # Auto-generated consumer-facing README",
-            "├── schemas/               # 16 schemas + schemas/exemplars/ (one valid instance each)",
-            "└── docs/                  # SCHEMAS.md, DATA_DICTIONARY.md",
+            "dist/",
+            "├── build_report.json       # Adjacent build provenance; not part of deterministic bundle",
+            "├── data_quality_report.json # Adjacent release-audit report",
+            "└── srd_5_1/",
+            *[f"    {line}" for line in body_lines],
+            "    ├── index.json             # Cross-dataset lookup + terminology migration maps",
+            "    ├── meta.json              # Versions, license, dataset and schema manifests",
+            "    ├── README.md              # Auto-generated consumer-facing README",
+            "    ├── schemas/               # 16 record schemas + exemplars; 2 envelope schemas",
+            "    └── docs/                  # COMPATIBILITY, DATA_DICTIONARY, SCHEMAS",
             "```",
         ]
     )
 
 
+def render_readme_schema_range(meta: dict) -> str:
+    versions = sorted(
+        meta["schemas"].values(), key=lambda version: tuple(map(int, version.split(".")))
+    )
+    return f"(currently `{versions[0]}`\u2013`{versions[-1]}`). Schema versions are written into `dist/srd_5_1/meta.json`"
+
+
 def render_architecture_version(meta: dict) -> str:
-    return f"**Version:** v{meta['builder_version']}"
+    return f"**Version:** v{meta['_builder_version']}"
 
 
 def render_architecture_total_line(meta: dict) -> str:
     return (
         f"SRD-Builder extracts structured JSON datasets from the SRD 5.1 PDF. "
-        f"The v{meta['builder_version']} build ships "
+        f"The v{meta['_builder_version']} build ships "
         f"**{len(meta['datasets'])} datasets** containing "
         f"**{total_items(meta):,} items**:"
     )
@@ -237,11 +272,11 @@ def render_architecture_stats_table(meta: dict) -> str:
 
 
 def render_architecture_stats_header(meta: dict) -> str:
-    return f"### Dataset Statistics (v{meta['builder_version']})"
+    return f"### Dataset Statistics (v{meta['_builder_version']})"
 
 
 def render_integration_bundle_header(meta: dict) -> str:
-    return f"## Bundle Layout (v{meta['builder_version']})"
+    return f"## Bundle Layout (v{meta['_builder_version']})"
 
 
 def render_integration_bundle_tree(meta: dict) -> str:
@@ -254,16 +289,16 @@ def render_integration_bundle_tree(meta: dict) -> str:
     return "\n".join(
         [
             "```",
-            "dist/srd_5_1/",
-            "├── README.md                  # Generated dynamically from meta.json",
-            "├── meta.json                  # Source of truth for inventory + schema manifest",
-            "├── index.json                 # Cross-dataset lookup maps",
-            "├── build_report.json          # Per-stage parse/postprocess counts",
-            "│",
-            *body_lines,
-            "│",
-            "├── schemas/                   # All 16 JSON Schema files (copies of /schemas/)",
-            "└── docs/                      # DATA_DICTIONARY.md, SCHEMAS.md (shipped to consumers)",
+            "dist/",
+            "├── build_report.json           # Adjacent, non-deterministic build report",
+            "├── data_quality_report.json    # Adjacent release-audit report",
+            "└── srd_5_1/                    # Byte-deterministic consumer bundle",
+            "    ├── README.md               # Generated from meta.json",
+            "    ├── meta.json               # Dataset + schema manifests",
+            "    ├── index.json              # Cross-dataset lookup maps",
+            *[f"    {line}" for line in body_lines],
+            "    ├── schemas/                # Record/envelope schemas + exemplars",
+            "    └── docs/                   # COMPATIBILITY, DATA_DICTIONARY, SCHEMAS",
             "```",
         ]
     )
@@ -273,14 +308,68 @@ def render_integration_totals(meta: dict) -> str:
     return f"**Totals shipped:** {len(meta['datasets'])} datasets, {total_items(meta):,} items."
 
 
-def render_release_check_expected(meta: dict) -> str:
-    lines = ["declare -A EXPECTED=("]
+def render_schemas_wrapper_example(meta: dict) -> str:
+    return "\n".join(
+        [
+            "```json",
+            "{",
+            '  "_meta": {',
+            '    "source": "SRD_CC_v5.1",',
+            '    "ruleset_version": "5.1",',
+            '    "game_system": "dnd5e",',
+            f'    "schema_version": "{schema_for(meta, "spells")}",',
+            '    "dataset": "spells",',
+            '    "source_pages": "114-193",',
+            '    "description": "Spell descriptions",',
+            '    "pdf_sha256": "<64 lowercase hex characters>",',
+            '    "item_count": 319,',
+            '    "extraction_warnings": []',
+            "  },",
+            '  "items": []',
+            "}",
+            "```",
+        ]
+    )
+
+
+def _schema_document_version(filename: str) -> str:
+    schema_path = REPO_ROOT / "schemas" / filename
+    return json.loads(schema_path.read_text())["version"]
+
+
+def render_schemas_current_table(meta: dict) -> str:
+    lines = [
+        "| Dataset | Record schema | Version | Primary namespace |",
+        "| --- | --- | ---: | --- |",
+    ]
     for dataset in all_datasets(meta):
-        lines.append(f'  ["{dataset}.json"]={dataset_count(meta, dataset)}')
+        schema_name = SCHEMA_FOR_DATASET[dataset]
+        lines.append(
+            f"| `{dataset}.json` | `{schema_name}.schema.json` | "
+            f"{schema_for(meta, dataset)} | {PRIMARY_NAMESPACE[dataset]} |"
+        )
+    lines.extend(
+        [
+            "",
+            f"Envelope schemas are `meta.schema.json` {_schema_document_version('meta.schema.json')} and",
+            f"`build_report.schema.json` {_schema_document_version('build_report.schema.json')}. Producer/run identity appears only in the",
+            "adjacent build report; `meta.json` and dataset wrappers remain independent of",
+            "the producer release number.",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def render_release_check_expected(meta: dict) -> str:
+    datasets = all_datasets(meta)
+    lines = ["EXPECTED_FILES=("]
+    for dataset in datasets:
+        lines.append(f'  "{dataset}.json"')
     lines.append(")")
-    lines.append("")
-    lines.append("# All datasets use the 'items' key since v0.30.0.")
-    lines.append("declare -A KEYS=()")
+    lines.append("EXPECTED_COUNTS=(")
+    for dataset in datasets:
+        lines.append(f"  {dataset_count(meta, dataset)}")
+    lines.append(")")
     return "\n".join(lines)
 
 
@@ -298,6 +387,7 @@ REGIONS: list[Region] = [
     ("README.md", "readme:totals-prefix", render_readme_totals),
     ("README.md", "readme:dataset-table", render_readme_dataset_table),
     ("README.md", "readme:bundle-tree", render_readme_bundle_tree),
+    ("README.md", "readme:schema-range", render_readme_schema_range),
     ("docs/ARCHITECTURE.md", "arch:version", render_architecture_version),
     ("docs/ARCHITECTURE.md", "arch:total-line", render_architecture_total_line),
     ("docs/ARCHITECTURE.md", "arch:overview-table", render_architecture_overview_table),
@@ -306,6 +396,8 @@ REGIONS: list[Region] = [
     ("docs/INTEGRATION.md", "int:bundle-header", render_integration_bundle_header),
     ("docs/INTEGRATION.md", "int:bundle-tree", render_integration_bundle_tree),
     ("docs/INTEGRATION.md", "int:totals", render_integration_totals),
+    ("docs/SCHEMAS.md", "schemas:wrapper-example", render_schemas_wrapper_example),
+    ("docs/SCHEMAS.md", "schemas:current-table", render_schemas_current_table),
     ("scripts/release_check.sh", "check:expected", render_release_check_expected),
 ]
 
@@ -388,9 +480,16 @@ def main() -> None:
         action="store_true",
         help="Exit 1 if any managed region is out of sync; do not write.",
     )
+    parser.add_argument(
+        "--build-report",
+        type=Path,
+        default=DEFAULT_BUILD_REPORT,
+        help="Path to the adjacent build_report.json used for producer version labels.",
+    )
     args = parser.parse_args()
 
     meta = load_meta(args.meta)
+    meta["_builder_version"] = load_builder_version(args.build_report)
 
     # Group regions by file so we open each file once.
     by_file: dict[str, list[Region]] = {}

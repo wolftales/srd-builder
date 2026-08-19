@@ -56,6 +56,27 @@ RULESETS: Final[dict[str, dict[str, Any]]] = {
     },
 }
 
+# Closed SRD 5.1 condition vocabulary. Keeping the canonical slugs here lets
+# parsers and relationship builders emit resolving ``condition:*`` references
+# without maintaining subtly different lists.
+SRD_CONDITION_NAMES: Final[tuple[str, ...]] = (
+    "blinded",
+    "charmed",
+    "deafened",
+    "exhaustion",
+    "frightened",
+    "grappled",
+    "incapacitated",
+    "invisible",
+    "paralyzed",
+    "petrified",
+    "poisoned",
+    "prone",
+    "restrained",
+    "stunned",
+    "unconscious",
+)
+
 # Directory names
 RULESETS_DIRNAME: Final = "rulesets"
 DIST_DIRNAME: Final = "dist"

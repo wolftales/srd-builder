@@ -11,9 +11,14 @@ repos:
         args: ["--autofix", "--no-sort-keys"]
         exclude: |
           (?x)^(
+            schemas/.*\.json|
             tests/fixtures/.*/normalized/.*\.json|
             archive/dist_versions/.*\.json
           )$
+      - id: pretty-format-json
+        name: pretty format shipped schemas with literal Unicode
+        args: ["--autofix", "--no-sort-keys", "--no-ensure-ascii"]
+        files: ^schemas/.*\.json$
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.14.10
     hooks:
@@ -42,4 +47,10 @@ repos:
         entry: python scripts/sync_doc_tables.py --check
         language: system
         pass_filenames: false
-        files: ^(README\.md|docs/(ARCHITECTURE|INTEGRATION)\.md|scripts/(release_check\.sh|sync_doc_tables\.py)|dist/srd_5_1/meta\.json)$
+        files: ^(README\.md|docs/(ARCHITECTURE|INTEGRATION|SCHEMAS)\.md|schemas/(meta|build_report)\.schema\.json|scripts/(release_check\.sh|sync_doc_tables\.py)|dist/srd_5_1/meta\.json)$
+      - id: generated-data-dictionary
+        name: Data dictionary in sync with schemas
+        entry: python scripts/generate_data_dictionary.py --check
+        language: system
+        pass_filenames: false
+        files: ^(schemas/.*\.schema\.json|scripts/generate_data_dictionary\.py|docs/DATA_DICTIONARY\.md)$

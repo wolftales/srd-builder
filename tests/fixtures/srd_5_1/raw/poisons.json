@@ -46,7 +46,15 @@
         "average": 6,
         "formula": "1d12",
         "type": "poison",
-        "type_id": "damage:poison"
+        "type_id": "damage:poison",
+        "on_save": "half"
+      },
+      "conditions": [
+        "condition:poisoned"
+      ],
+      "duration": {
+        "value": 24,
+        "unit": "hour"
       }
     },
     "drow_poison": {
@@ -54,6 +62,13 @@
       "save": {
         "dc": 13,
         "ability": "constitution"
+      },
+      "conditions": [
+        "condition:poisoned"
+      ],
+      "duration": {
+        "value": 1,
+        "unit": "hour"
       }
     },
     "midnight_tears": {
@@ -66,7 +81,8 @@
         "average": 31,
         "formula": "9d6",
         "type": "poison",
-        "type_id": "damage:poison"
+        "type_id": "damage:poison",
+        "on_save": "half"
       }
     },
     "purple_worm_poison": {
@@ -79,7 +95,8 @@
         "average": 42,
         "formula": "12d6",
         "type": "poison",
-        "type_id": "damage:poison"
+        "type_id": "damage:poison",
+        "on_save": "half"
       }
     },
     "wyvern_poison": {
@@ -92,7 +109,8 @@
         "average": 24,
         "formula": "7d6",
         "type": "poison",
-        "type_id": "damage:poison"
+        "type_id": "damage:poison",
+        "on_save": "half"
       }
     }
   }

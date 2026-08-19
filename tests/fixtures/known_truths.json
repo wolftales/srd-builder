@@ -103,7 +103,7 @@
           "id": "condition:prone",
           "fields": {
             "name": "Prone",
-            "page": 358
+            "page": 359
           }
         },
         {
@@ -128,7 +128,61 @@
             "classes": [
               "sorcerer",
               "wizard"
-            ]
+            ],
+            "source": "SRD_CC_v5.1",
+            "effects": {
+              "damage": {
+                "dice": "8d6",
+                "type": "fire",
+                "type_id": "damage:fire"
+              },
+              "save": {
+                "ability": "dexterity",
+                "ability_id": "ability:dexterity",
+                "on_success": "half"
+              },
+              "area": {
+                "shape": "sphere",
+                "size": 20,
+                "unit": "feet"
+              }
+            }
+          }
+        },
+        {
+          "id": "spell:hold_person",
+          "fields": {
+            "source": "SRD_CC_v5.1",
+            "effects": {
+              "save": {
+                "ability": "wisdom",
+                "ability_id": "ability:wisdom",
+                "on_success": "negates"
+              },
+              "conditions": [
+                "condition:paralyzed"
+              ]
+            }
+          }
+        },
+        {
+          "id": "spell:black_tentacles",
+          "fields": {
+            "effects": {
+              "damage": {
+                "dice": "3d6",
+                "type": "bludgeoning",
+                "type_id": "damage:bludgeoning"
+              },
+              "save": {
+                "ability": "dexterity",
+                "ability_id": "ability:dexterity",
+                "on_success": "negates"
+              },
+              "conditions": [
+                "condition:restrained"
+              ]
+            }
           }
         },
         {
@@ -183,6 +237,14 @@
             "saving_throw_proficiencies": [
               "intelligence",
               "wisdom"
+            ],
+            "table_roles": {
+              "progression": "table:wizard_progression",
+              "proficiency_bonus": "table:proficiency_bonus",
+              "spell_slots": "table:spell_slots_full_caster"
+            },
+            "subclass_feature_refs": [
+              "feature:wizard:school_of_evocation"
             ]
           }
         }
@@ -300,6 +362,7 @@
             "rarity": "uncommon",
             "requires_attunement": false,
             "type": "Wondrous item",
+            "category": "gear",
             "page": 210
           }
         },
@@ -310,6 +373,7 @@
             "rarity": "uncommon",
             "requires_attunement": true,
             "type": "Wondrous item",
+            "category": "gear",
             "page": 214
           }
         },
@@ -320,7 +384,55 @@
             "rarity": "legendary",
             "requires_attunement": true,
             "type": "Weapon",
+            "category": "weapon",
             "page": 248
+          }
+        },
+        {
+          "id": "magic_item:potion_of_healing",
+          "fields": {
+            "category": "consumable",
+            "rarity": "varies",
+            "effects": [
+              {
+                "kind": "healing",
+                "trigger": "consumed",
+                "options": [
+                  {
+                    "name": "Healing",
+                    "rarity": "common",
+                    "value": {
+                      "formula": "2d4+2",
+                      "unit": "hit_points"
+                    }
+                  },
+                  {
+                    "name": "Greater healing",
+                    "rarity": "uncommon",
+                    "value": {
+                      "formula": "4d4+4",
+                      "unit": "hit_points"
+                    }
+                  },
+                  {
+                    "name": "Superior healing",
+                    "rarity": "rare",
+                    "value": {
+                      "formula": "8d4+8",
+                      "unit": "hit_points"
+                    }
+                  },
+                  {
+                    "name": "Supreme healing",
+                    "rarity": "very rare",
+                    "value": {
+                      "formula": "10d4+20",
+                      "unit": "hit_points"
+                    }
+                  }
+                ]
+              }
+            ]
           }
         }
       ]
@@ -331,7 +443,90 @@
         {
           "id": "disease:cackle_fever",
           "fields": {
-            "name": "Cackle Fever"
+            "name": "Cackle Fever",
+            "effects": {
+              "conditions": [
+                "condition:exhaustion",
+                "condition:incapacitated"
+              ]
+            },
+            "save": {
+              "ability": "constitution",
+              "ability_id": "ability:constitution",
+              "dc": 10,
+              "role": "infection"
+            },
+            "incubation": {
+              "unit": "hour",
+              "dice": "1d4"
+            },
+            "contagion": {
+              "methods": [
+                "proximity"
+              ],
+              "description": "Any humanoid creature that starts its turn within 10 feet of an infected creature in the throes of mad laughter must succeed on a DC 10 Constitution saving throw or also become infected with the disease."
+            },
+            "checks": [
+              {
+                "role": "symptom",
+                "ability": "constitution",
+                "ability_id": "ability:constitution",
+                "dc": 13,
+                "trigger": "when the infected creature experiences great stress",
+                "on_failure": {
+                  "damage": {
+                    "average": 5,
+                    "formula": "1d10",
+                    "type": "psychic",
+                    "type_id": "damage:psychic"
+                  },
+                  "conditions": [
+                    "condition:incapacitated"
+                  ],
+                  "duration": {
+                    "unit": "minute",
+                    "value": 1
+                  }
+                }
+              },
+              {
+                "role": "recovery",
+                "ability": "constitution",
+                "ability_id": "ability:constitution",
+                "dc": 13,
+                "trigger": "end of each turn while incapacitated with mad laughter",
+                "repeat": "end_of_each_turn",
+                "on_success": {
+                  "ends_conditions": [
+                    "condition:incapacitated"
+                  ]
+                }
+              },
+              {
+                "role": "recovery",
+                "ability": "constitution",
+                "ability_id": "ability:constitution",
+                "dc": 13,
+                "trigger": "end of each long rest while infected",
+                "repeat": "end_of_long_rest",
+                "on_success": {
+                  "dc_reduction": {
+                    "formula": "1d6",
+                    "targets": [
+                      "this_check",
+                      "symptom_check"
+                    ]
+                  },
+                  "recovers_at_dc": 0
+                },
+                "on_failure": {
+                  "failure_threshold": {
+                    "count": 3,
+                    "effect": "gains a randomly determined form of indefinite madness, as described later"
+                  }
+                }
+              }
+            ]
           }
         },
         {
@@ -343,7 +538,28 @@
         {
           "id": "disease:sight_rot",
           "fields": {
-            "name": "Sight Rot"
+            "name": "Sight Rot",
+            "effects": {
+              "conditions": [
+                "condition:blinded"
+              ]
+            },
+            "save": {
+              "ability": "constitution",
+              "ability_id": "ability:constitution",
+              "dc": 15,
+              "role": "infection"
+            },
+            "incubation": {
+              "unit": "day",
+              "value": 1
+            },
+            "contagion": {
+              "methods": [
+                "ingestion"
+              ],
+              "description": "A beast or humanoid that drinks water tainted by sight rot must succeed on a DC 15 Constitution saving throw or become infected."
+            }
           }
         }
       ]
@@ -355,7 +571,42 @@
           "id": "poison:assassins_blood",
           "fields": {
             "poison_type": "ingested",
-            "simple_name": "assassins_blood"
+            "simple_name": "assassins_blood",
+            "save": {
+              "dc": 10,
+              "ability": "constitution"
+            },
+            "damage": {
+              "average": 6,
+              "formula": "1d12",
+              "type": "poison",
+              "type_id": "damage:poison",
+              "on_save": "half"
+            },
+            "conditions": [
+              "condition:poisoned"
+            ],
+            "duration": {
+              "unit": "hour",
+              "value": 24
+            }
+          }
+        },
+        {
+          "id": "poison:torpor",
+          "fields": {
+            "save": {
+              "dc": 15,
+              "ability": "constitution"
+            },
+            "conditions": [
+              "condition:poisoned",
+              "condition:incapacitated"
+            ],
+            "duration": {
+              "unit": "hour",
+              "dice": "4d6"
+            }
           }
         },
         {
@@ -396,6 +647,106 @@
             "category": "Using Ability Scores",
             "page": 76
           }
+        },
+        {
+          "id": "rule:the_environment/falling",
+          "fields": {
+            "name": "Falling",
+            "related_conditions": [
+              "condition:prone"
+            ],
+            "mechanics": [
+              {
+                "kind": "damage",
+                "name": "falling_damage",
+                "trigger": "at_the_end_of_a_fall",
+                "value": {
+                  "dice": "1d6",
+                  "unit": "damage"
+                },
+                "effect": {
+                  "kind": "damage",
+                  "operation": "apply",
+                  "damage_type_id": "damage:bludgeoning"
+                },
+                "scaling": {
+                  "per": {
+                    "value": 10,
+                    "unit": "feet"
+                  },
+                  "maximum": {
+                    "dice": "20d6",
+                    "unit": "damage"
+                  }
+                },
+                "outcomes": [
+                  {
+                    "when": "damage_applied",
+                    "effects": [
+                      {
+                        "kind": "condition",
+                        "operation": "apply",
+                        "condition_id": "condition:prone"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "rule:magic_items/attunement",
+          "fields": {
+            "name": "Attunement",
+            "page": 206,
+            "mechanics": [
+              {
+                "kind": "duration",
+                "name": "attune_to_item",
+                "trigger": "focus_on_one_item_while_in_physical_contact",
+                "value": {
+                  "value": 1,
+                  "unit": "short_rests"
+                }
+              },
+              {
+                "kind": "limit",
+                "name": "attuned_items_per_creature",
+                "value": {
+                  "value": 3,
+                  "unit": "items"
+                }
+              },
+              {
+                "kind": "limit",
+                "name": "creatures_per_attuned_item",
+                "value": {
+                  "value": 1,
+                  "unit": "creatures"
+                }
+              },
+              {
+                "kind": "limit",
+                "name": "copies_of_same_item_per_creature",
+                "value": {
+                  "value": 1,
+                  "unit": "items"
+                }
+              },
+              {
+                "kind": "duration",
+                "name": "voluntarily_end_attunement",
+                "value": {
+                  "value": 1,
+                  "unit": "short_rests"
+                },
+                "requirements": [
+                  "item_is_not_cursed"
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -413,6 +764,94 @@
           "id": "table:barbarian_progression",
           "fields": {
             "name": "The Barbarian"
+          }
+        },
+        {
+          "id": "table:control_weather_precipitation",
+          "fields": {
+            "page": 131,
+            "rows": [
+              [
+                1,
+                "Clear"
+              ],
+              [
+                2,
+                "Light clouds"
+              ],
+              [
+                3,
+                "Overcast or ground fog"
+              ],
+              [
+                4,
+                "Rain, hail, or snow"
+              ],
+              [
+                5,
+                "Torrential rain, driving hail, or blizzard"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "table:control_weather_temperature",
+          "fields": {
+            "page": 131,
+            "rows": [
+              [
+                1,
+                "Unbearable heat"
+              ],
+              [
+                2,
+                "Hot"
+              ],
+              [
+                3,
+                "Warm"
+              ],
+              [
+                4,
+                "Cool"
+              ],
+              [
+                5,
+                "Cold"
+              ],
+              [
+                6,
+                "Arctic cold"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "table:control_weather_wind",
+          "fields": {
+            "page": 131,
+            "rows": [
+              [
+                1,
+                "Calm"
+              ],
+              [
+                2,
+                "Moderate wind"
+              ],
+              [
+                3,
+                "Strong wind"
+              ],
+              [
+                4,
+                "Gale"
+              ],
+              [
+                5,
+                "Storm"
+              ]
+            ]
           }
         }
       ]

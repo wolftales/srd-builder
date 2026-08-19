@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from .ids import normalize_id
+from .text import collapse_soft_hyphen_runs
 
 __all__ = ["clean_equipment_record"]
 
@@ -15,7 +16,7 @@ def clean_equipment_record(item: dict[str, Any]) -> dict[str, Any]:
     patched = {**item}
 
     if "name" in patched and isinstance(patched["name"], str):
-        patched["name"] = patched["name"].rstrip(".")
+        patched["name"] = collapse_soft_hyphen_runs(patched["name"]).rstrip(".")
 
     if "simple_name" in patched and isinstance(patched["simple_name"], str):
         patched["simple_name"] = normalize_id(patched["simple_name"])

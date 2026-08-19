@@ -7,9 +7,12 @@ otherwise go unnoticed until a user reports it.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
+
+from srd_builder.postprocess.ids import normalize_id
 
 DIST_DIR = Path("dist/srd_5_1")
 PDF_PATH = Path("rulesets/srd_5_1/SRD_CC_v5.1.pdf")
@@ -62,7 +65,6 @@ def test_all_datasets_have_standard_meta_fields() -> None:
         "ruleset_version",
         "game_system",
         "schema_version",
-        "generated_by",
     ]
 
     for dataset_name in EXPECTED_COUNTS.keys():
@@ -87,13 +89,8 @@ def test_all_datasets_have_standard_meta_fields() -> None:
             )
 
 
-def test_all_datasets_have_consistent_versions() -> None:
-    """Test that all datasets have valid schema versions and consistent builder version.
-
-    Schema versions can differ between datasets (independent versioning as of v0.15.1),
-    but generated_by should be consistent across all datasets.
-    """
-    versions = {}
+def test_all_datasets_have_valid_schema_versions() -> None:
+    """Schema versions are valid and producer versions stay outside the bundle."""
 
     for dataset_name in EXPECTED_COUNTS.keys():
         dataset_path = DIST_DIR / f"{dataset_name}.json"
@@ -105,7 +102,7 @@ def test_all_datasets_have_consistent_versions() -> None:
         meta = document.get("_meta", {})
 
         schema_version = meta.get("schema_version")
-        generated_by = meta.get("generated_by")
+        assert "generated_by" not in meta
 
         # Validate schema_version format (each dataset can have its own version)
         if schema_version:
@@ -114,14 +111,56 @@ def test_all_datasets_have_consistent_versions() -> None:
             assert len(parts) == 3, f"{dataset_name} schema_version must be MAJOR.MINOR.PATCH"
             assert all(p.isdigit() for p in parts), f"{dataset_name} parts must be numeric"
 
-        # Check generated_by consistency across all datasets
-        if not versions:
-            versions["generated_by"] = generated_by
-        else:
-            assert generated_by == versions["generated_by"], (
-                f"{dataset_name}.json has generated_by {generated_by}, "
-                f"but other datasets use {versions['generated_by']}"
-            )
+
+def test_reviewed_spell_mechanics_match_the_emitted_contract() -> None:
+    spells = {
+        item["name"]: item for item in json.loads((DIST_DIR / "spells.json").read_text())["items"]
+    }
+
+    assert spells["Symbol"]["effects"]["save"]["on_success"] == "half"
+    for name in (
+        "Calm Emotions",
+        "Dispel Evil and Good",
+        "Protection from Evil and Good",
+        "Magnificent Mansion",
+        "Scrying",
+    ):
+        assert "conditions" not in spells[name].get("effects", {})
+
+
+def test_class_progression_feature_graph_is_closed() -> None:
+    classes = json.loads((DIST_DIR / "classes.json").read_text())["items"]
+    feature_ids = {
+        item["id"] for item in json.loads((DIST_DIR / "features.json").read_text())["items"]
+    }
+    missing: list[tuple[str, int, str]] = []
+    for class_record in classes:
+        owner = class_record["simple_name"]
+        for row in class_record["progression"]:
+            resolved = set(row.get("feature_ids", []))
+            for label in row.get("features", []):
+                base_label = re.sub(r"\s*\([^)]*\)\s*$", "", label)
+                candidate = f"feature:{owner}:{normalize_id(base_label)}"
+                if candidate in feature_ids and candidate not in resolved:
+                    missing.append((owner, row["level"], candidate))
+    assert missing == []
+
+
+def test_class_provenance_covers_exact_extracted_spans() -> None:
+    document = json.loads((DIST_DIR / "classes.json").read_text())
+    assert document["_meta"]["source_pages"] == "8-55"
+    wizard = next(item for item in document["items"] if item["id"] == "class:wizard")
+    assert wizard["page"] == 52
+    assert wizard["extraction_metadata"]["source_pages"] == [52, 53, 54, 55]
+    assert wizard["extraction_metadata"]["inferred_fields"] == ["primary_abilities"]
+
+
+def test_dragonborn_table_references_are_complete_ids() -> None:
+    lineages = json.loads((DIST_DIR / "lineages.json").read_text())["items"]
+    dragonborn = next(item for item in lineages if item["id"] == "lineage:dragonborn")
+    ancestry = next(trait for trait in dragonborn["traits"] if trait["name"] == "Draconic Ancestry")
+    assert ancestry["references_table"] == "table:draconic_ancestry"
+    assert dragonborn["tables_referenced"] == ["table:draconic_ancestry"]
 
 
 def test_pdf_location() -> None:

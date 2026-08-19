@@ -20,5 +20,9 @@
       "effect": "example effect"
     }
   ],
+  "pages": [
+    1,
+    2
+  ],
   "_meta": {}
 }

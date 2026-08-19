@@ -31,9 +31,13 @@ this file is the *current state*.
 1 active augmentation (`equipment_extended.py`, no SRD source).
 1 structural drift fixed and pinned by audit test in v0.27.4.
 1 derived-reference module added in v0.39.0 (`derive_reference_tables.py`,
-5 derived + 1 hand-curated table).
+5 derived + 4 source-transcribed tables).
 1 post-extraction correction module added in v0.39.1
 (`correct_class_progressions.py`, paladin L2 + 20 ranger rows).
+1 bounded rules postprocess added for the v1 candidate
+(`rule_mechanics.py`, 6 extracted rules + 1 source-transcribed rule).
+1 registered SRD-profile inference remains after class-target retirement
+(`class.primary_abilities`, 12 values with per-record disclosure).
 
 | Source | Lines | Status | Reproducer | Live extractor | Quality vs. legacy | Blocker |
 | --- | ---: | --- | --- | --- | --- | --- |
@@ -78,7 +82,9 @@ a failed save"` phrasing.
 | Reproducer | [tests/test_pdf_provenance.py::test_class_pages_are_extractable_after_whitespace_normalization](../tests/test_pdf_provenance.py) |
 | Live extractor tests | [tests/test_extract_classes.py](../tests/test_extract_classes.py) (72 assertions across discovery + 5 field groups + 20-level progression coverage) |
 | Snapshot fixture | [tests/fixtures/srd_5_1/class_targets_snapshot.json](../tests/fixtures/srd_5_1/class_targets_snapshot.json) — preserved as a deterministic reference for the extractor; built from the retired CLASS_DATA with PDF-fidelity corrections applied (e.g., Monk L4 features reordered to PDF order) |
-| Notes | Five-step extractor (discovery → hit_die + abilities + proficiencies → features + subclasses → spellcasting → progression). The progression step uses a bbox-aware Features column walk that locates the Calibri-Bold header, clusters level cells by x (handles barbarian's two-column newspaper layout), filters out warlock's "Slot Level" duplicate column, and post-processes cells with hyphen/apostrophe heals. Four genuinely-unextractable cells (barbarian L11 "Relentless Rage", ranger L8 "Land's Stride", rogue L10 "Ability Score Improvement", wizard L20 "Signature Spells") are filled by `_PROGRESSION_FIXES`, each pinned by a `page.search_for()` reproducer in `test_class_progression_truncations_are_real`. `parse_classes()` and `parse_features()` now take `class_data=` parameters; `build.py` calls `extract_classes(pdf_files[0])["classes"]` once and threads the result into both. |
+| Active exception | `primary_abilities` remains a registered, bounded SRD 5.1 profile inference. The source does not print a canonical "Primary Ability" field. `_INFERRED_PRIMARY_ABILITIES` classifies the 12 classes from their Quick Build, explicitly stated spellcasting ability, and core attack/feature guidance; it is not a transcription and does not claim to encode multiclass prerequisites. Every emitted class declares `extraction_metadata.inferred_fields: ["primary_abilities"]`. |
+| Removal trigger | Replace or remove the inference only if a future source supplies a canonical equivalent field or the SRD 5.1 profile contract retracts it. Do not silently present it as source-authored data. |
+| Notes | Five-step extractor (discovery → hit_die + abilities + proficiencies → features + subclasses → spellcasting → progression). Except for the registered `primary_abilities` inference above, class fields flow from extracted source spans. The progression step uses a bbox-aware Features column walk that locates the Calibri-Bold header, clusters level cells by x (handles barbarian's two-column newspaper layout), filters out warlock's "Slot Level" duplicate column, and post-processes cells with hyphen/apostrophe heals. Four genuinely-unextractable cells (barbarian L11 "Relentless Rage", ranger L8 "Land's Stride", rogue L10 "Ability Score Improvement", wizard L20 "Signature Spells") are filled by `_PROGRESSION_FIXES`, each pinned by a `page.search_for()` reproducer in `test_class_progression_truncations_are_real`. `parse_classes()` and `parse_features()` now take `class_data=` parameters; `build.py` calls `extract_classes(pdf_files[0])["classes"]` once and threads the result into both. |
 | Downstream | `dist/srd_5_1/classes.json`, `dist/srd_5_1/features.json` (owner resolution) |
 
 ### `lineage_targets.py` — LINEAGE_DATA  *(retired in v0.27.0)*
@@ -159,18 +165,30 @@ a failed save"` phrasing.
 | Notes | Parser walks the four sections by concatenating each section’s pages into one normalized string, finds heading candidates with `_HEADING_RE` (Title-Case + lowercase glue words `and`/`or`/`of` + period), filters via a 69-entry `_HEADING_TO_ITEM_ID` table, and slices each item’s body up to the next resolving heading or a known subsection terminator (`Heavy Armor`, `Medium Armor`, `Self-Sufficiency`, `Mounts and Vehicles`, `Adventuring Gear`). Normalization handles four PDF artifacts: (1) soft-hyphen runs (`-\xad‐‑` → `-`) inside compound words like `15-foot`, (2) curly U+2019 → ASCII `'`, (3) page-footer text (`System Reference Document 5.1 N`) stripped to keep cross-page descriptions clean, (4) line-wrap em-dashes (`item— an` → `item—an`). Two of the curated module’s `page` fields were wrong (`Antitoxin` and `Arcane Focus` are on p. 66, not p. 67) and six descriptions had editorially stripped phrases (`book` lost `(described later in this section)`, `holy_symbol` lost the Appendix PH-B reference, etc.); the new extractor restores all six and corrects both pages — the data is strictly better than what was retired. `assemble_equipment_from_tables(..., equipment_descriptions=None)` now takes the extracted descriptions as a kwarg; `_add_item_descriptions` builds a lookup from the parameter list (no module-level imports). `build.py` calls `extract_equipment_descriptions(pdf_files[0])["descriptions"]` once via the `_extract_equipment_pdf_data` helper (which also wraps the v0.27.5 packs extractor). |
 | Downstream | `dist/srd_5_1/equipment.json` (description fields on adventure-gear / tools / armor / lifestyle records) |
 
-### `derive_reference_tables.py` — DRACONIC_ANCESTRY + 5 derived tables  *(added in v0.39.0)*
+### `derive_reference_tables.py` — 9 reference tables  *(expanded for v1)*
 
 | Field | Value |
 | --- | --- |
-| Status | **LIVE** (one hand-curated literal; five derived from already-extracted class progressions) |
+| Status | **LIVE** (five derived from extracted progressions; four faithfully transcribed from source tables flattened or omitted by the current extractor) |
 | Path | [src/srd_builder/postprocess/derive_reference_tables.py](../src/srd_builder/postprocess/derive_reference_tables.py) |
-| Scope | Six reference tables that close Blackmoor's 21 dangling cross-references (`table:proficiency_bonus`, `table:spell_slots_full_caster`, `table:paladin_spell_slots`, `table:ranger_spell_slots`, `table:warlock_spell_slots`, `table:draconic_ancestry`) |
-| Reason codes | Five tables: `derived_lookup_table` (aggregated from existing class progressions; pure transformation, no PDF re-extraction). One table (`table:draconic_ancestry`): `pdf_missing` — the table exists as a standalone PDF table on page 5 (Dragonborn section) but is not yet listed in [src/srd_builder/extract/table_targets.py](../src/srd_builder/extract/table_targets.py), so the live extractor never pulls it. |
-| Removal trigger | Derived five: never (they remain useful cross-reference aggregations even after extraction improves). `draconic_ancestry`: add an entry to `TARGET_TABLES` and confirm extracted content matches the hand-curated literal byte-for-byte. |
-| Reproducer | TODO — add a derivation parity test (`tests/test_derive_reference_tables.py`) that asserts the proficiency bonus column is identical across all 12 class progressions, and the full-caster slot columns are identical across bard/cleric/druid/sorcerer/wizard. |
-| Notes | The class progression tables represent "no slot" as the digit `0` or `1` overprinted with U+0336 (combining long stroke overlay) which renders as strikethrough; the derivation strips the overlay and normalizes empty cells to em-dash (`\u2014`). The `draconic_ancestry` literal is faithful to the SRD 5.1 CC-BY content (10 dragon types × 3 columns: Dragon, Damage Type, Breath Weapon). |
-| Downstream | `dist/srd_5_1/tables.json` (6 added rows raise table count from 35 to 41) |
+| Scope | Five progression-derived tables; `table:draconic_ancestry`; and the Precipitation, Temperature, and Wind ladders printed inside `spell:control_weather` on page 131. |
+| Reason codes | Progression tables: `derived_lookup_table`. Draconic ancestry and weather ladders: `pdf_missing` in structured output — the facts exist in the PDF, but the current table extractor omits Draconic Ancestry and the spell extractor flattens all three weather tables into source prose. |
+| Removal trigger | Derived five: never. Source-transcribed four: replace each literal once the extractor emits byte-equivalent rows, then keep the stable table IDs. |
+| Reproducer | [tests/test_canonical_spell_slots.py](../tests/test_canonical_spell_slots.py) pins the half-caster derivations. [tests/test_control_weather_tables.py](../tests/test_control_weather_tables.py) pins all 16 source-authored weather-stage rows. |
+| Notes | The class progression tables represent "no slot" with U+0336 overprint artifacts; derivation normalizes these to em dashes. Weather source prose remains unchanged on `spell:control_weather`, so the structured ladders are additive and auditable against the adjacent source record. |
+| Downstream | `dist/srd_5_1/tables.json` (9 added records raise table count from 35 to 44) |
+
+### `rule_mechanics.py` — representative rules + Attunement  *(v1 candidate)*
+
+| Field | Value |
+| --- | --- |
+| Status | **LIVE**, deliberately bounded to SRD 5.1 rather than presented as a universal rules vocabulary |
+| Path | [src/srd_builder/postprocess/rule_mechanics.py](../src/srd_builder/postprocess/rule_mechanics.py) |
+| Scope | Tagged check, value, duration, cost, effect, limit, outcome, and threshold facts for falling; short/long rests; instant death; death saves; stabilization; and attunement. |
+| Reason codes | Existing six rules: `derived_lookup_table` over source prose already preserved in `rules.json`. Attunement: `pdf_missing` in structured output because the current rule extractor does not cover the Magic Items chapter; all five source paragraphs are transcribed from SRD page 206 before mechanics are attached. |
+| Removal trigger | Replace the Attunement transcription after the rule extractor covers page 206 and proves byte-equivalent prose. Keep mechanics only while every value remains asserted against source prose and known-truth tests. |
+| Tests | [tests/test_rule_mechanics.py](../tests/test_rule_mechanics.py) pins source values and derivation idempotence; [tests/test_pdf_provenance.py](../tests/test_pdf_provenance.py) proves the five-paragraph transcription equals the live PDF section; [tests/fixtures/known_truths.json](../tests/fixtures/known_truths.json) pins falling and Attunement in the built bundle. |
+| Downstream | `dist/srd_5_1/rules.json` (167 → 168 records; 7 carry `mechanics`) |
 
 ### `correct_class_progressions.py` — paladin L2 + all ranger spell-slot rows  *(added in v0.39.1)*
 
@@ -207,11 +225,13 @@ a failed save"` phrasing.
 - Reproducer-backed entries (`pdf_corruption`) should each have a test in
   `tests/test_pdf_provenance.py`. The test skips gracefully when the PDF
   is not present (CI / container builds).
-- Records emitted from `cross_reference_glue` or `pdf_missing` sources
-  carry a structured `_provenance` block (`source`, `reason`,
-  `referenced_by`, `module`, `estimates`). Pinned for
-  `equipment_extended.py` in v0.27.7 via the `ExtendedProvenance`
-  TypedDict + `equipment.schema.json` 2.2.0 `_provenance` property.
+- Records emitted by the `equipment_extended.py` cross-reference-glue
+  representation carry a structured `_provenance` block (`source`, `reason`,
+  `referenced_by`, `module`, `estimates`), pinned in v0.27.7 via the
+  `ExtendedProvenance` TypedDict + `equipment.schema.json` 2.2.0 property.
+- Registered `pdf_missing` source transcriptions are documented in this
+  registry and carry the ordinary source/page/section/notes fields supported by
+  their record schema. They do not universally carry `_provenance`.
 
 ## Cumulative finding (v0.26.0 → v0.27.5)
 

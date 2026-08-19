@@ -126,6 +126,7 @@ def split_by_known_headers(
     headers: list[str],
     validate_boundaries: bool = True,
     start_marker: str | None = None,
+    text_is_clean: bool = False,
 ) -> list[dict[str, Any]]:
     """Split text into sections using known headers as boundaries.
 
@@ -155,7 +156,7 @@ def split_by_known_headers(
         >>> sections[0]["name"]  # "Blinded"
     """
     sections = []
-    cleaned_text = clean_text(text)
+    cleaned_text = text if text_is_clean else clean_text(text)
 
     search_offset = 0
     if start_marker:
@@ -392,13 +393,42 @@ class ProseExtractor:
             should_close = False
 
         try:
-            # Extract text with spatial awareness (column handling)
-            full_text = self._extract_text_with_columns(doc)
+            # Normalize each page independently so section offsets can be
+            # mapped back to their exact source page(s).
+            page_texts = [
+                (page, clean_text(text))
+                for page, text in self._extract_page_texts_with_columns(doc)
+            ]
+            parts: list[str] = []
+            page_ranges: list[tuple[int, int, int]] = []
+            cursor = 0
+            for page, text in page_texts:
+                start = cursor
+                end = start + len(text)
+                page_ranges.append((page, start, end))
+                parts.append(text)
+                cursor = end + 1
+            full_text = " ".join(parts)
 
             # Split by headers
             sections = split_by_known_headers(
-                full_text, self.known_headers, start_marker=self.start_marker
+                full_text,
+                self.known_headers,
+                start_marker=self.start_marker,
+                text_is_clean=True,
             )
+
+            for section in sections:
+                start = section["start_pos"]
+                end = section["end_pos"]
+                pages = [
+                    page
+                    for page, page_start, page_end in page_ranges
+                    if full_text[max(start, page_start) : min(end, page_end)].strip()
+                ]
+                if pages:
+                    section["page"] = pages[0]
+                    section["pages"] = pages
 
             # Check for missing sections
             warnings = []
@@ -426,7 +456,12 @@ class ProseExtractor:
             Text extracted in proper reading order (left column top-to-bottom,
             then right column top-to-bottom)
         """
-        full_text = ""
+        return "".join(text for _, text in self._extract_page_texts_with_columns(doc))
+
+    def _extract_page_texts_with_columns(self, doc: Any) -> list[tuple[int, str]]:
+        """Return column-ordered text separately for each configured page."""
+
+        page_texts: list[tuple[int, str]] = []
 
         for page_num in range(self.start_page - 1, self.end_page):
             page = doc[page_num]
@@ -465,13 +500,16 @@ class ProseExtractor:
             left_col.sort()
             right_col.sort()
 
-            # Concatenate in reading order: left column, then right column
+            # Concatenate in reading order: left column, then right column.
+            page_text = ""
             for _, text in left_col:
-                full_text += text
+                page_text += text
             for _, text in right_col:
-                full_text += text
+                page_text += text
 
-        return full_text
+            page_texts.append((page_num + 1, page_text))
+
+        return page_texts
 
     def enrich_section(self, section: dict[str, Any]) -> dict[str, Any]:
         """Add common metadata to a section.

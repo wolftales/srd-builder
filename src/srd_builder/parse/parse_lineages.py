@@ -165,8 +165,8 @@ def _extract_table_references(traits: list[dict[str, Any]]) -> list[str]:
 
     for trait in traits:
         if "references_table" in trait:
-            # Note: draconic_ancestry table not in v0.7.0 tables.json
-            # Will need to be added or handled specially
-            table_ids.add(f"table:{trait['references_table']}")
+            # Extracted reference fields already carry complete canonical IDs;
+            # parsers must not require consumers to reconstruct namespaces.
+            table_ids.add(trait["references_table"])
 
     return sorted(table_ids)

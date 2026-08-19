@@ -1,8 +1,9 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/wolftales/srd-builder/schemas/features.schema.json",
-  "version": "4.0.0",
-  "title": "Feature",
+  "$id": "https://wolftales.github.io/srd-builder/schemas/srd_5_1/features.schema.json",
+  "version": "4.1.0",
+  "last_modified": "2026-08-18",
+  "title": "SRD 5.1 Feature Record",
   "description": "Class feature or lineage trait from SRD 5.1",
   "type": "object",
   "required": [
@@ -54,7 +55,8 @@
       "type": "integer",
       "minimum": 1,
       "maximum": 20,
-      "description": "Level when feature is acquired (class features only)"
+      "description": "Reserved legacy scalar; class progression rows now carry resolving feature_ids",
+      "x-srd-builder-status": "reserved"
     }
   },
   "additionalProperties": false

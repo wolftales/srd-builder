@@ -9,8 +9,54 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from ..constants import SRD_CONDITION_NAMES
 from ..postprocess import normalize_id
 from ..utils.prose import clean_text
+
+_CONDITION_RE = re.compile(rf"\b({'|'.join(SRD_CONDITION_NAMES)})\b", re.IGNORECASE)
+
+
+def _effect_tail(text: str) -> str:
+    """Return prose from the first saving-throw instruction onward."""
+
+    match = re.search(r"\bsaving throw\b", text, re.IGNORECASE)
+    return text[match.start() :] if match else text
+
+
+def _extract_conditions(text: str) -> list[str]:
+    """Extract unconditional condition ids in source order."""
+
+    effect_text = _effect_tail(text)
+    sentences = re.split(r"(?<=[.!?])\s+", effect_text)
+    unconditional = " ".join(
+        sentence for sentence in sentences if "fails by" not in sentence.lower()
+    )
+
+    conditions: list[str] = []
+    for match in _CONDITION_RE.finditer(unconditional):
+        condition_id = f"condition:{match.group(1).lower()}"
+        if condition_id not in conditions:
+            conditions.append(condition_id)
+    return conditions
+
+
+def _extract_duration(text: str) -> dict[str, Any] | None:
+    """Extract a fixed or dice-based duration from the effect prose."""
+
+    match = re.search(
+        r"\bfor\s+(?:(\d+d\d+)|(\d+))\s+(rounds?|minutes?|hours?|days?)\b",
+        _effect_tail(text),
+        re.IGNORECASE,
+    )
+    if not match:
+        return None
+
+    duration: dict[str, Any] = {"unit": match.group(3).lower().rstrip("s")}
+    if match.group(1):
+        duration["dice"] = match.group(1).lower()
+    else:
+        duration["value"] = int(match.group(2))
+    return duration
 
 
 def parse_poison_description_records(
@@ -49,6 +95,7 @@ def _parse_single_description(raw: dict[str, Any]) -> dict[str, Any] | None:
     name = raw.get("name", "").strip()
     text = clean_text(raw.get("raw_text", ""))
     page = raw.get("page", 204)
+    pages = raw.get("pages", [page])
 
     if not name or not text:
         return None
@@ -71,6 +118,8 @@ def _parse_single_description(raw: dict[str, Any]) -> dict[str, Any] | None:
         "description": text,
         "page": page,
     }
+    if len(pages) > 1:
+        result["pages"] = pages
 
     # Extract save DC if present (e.g., "DC 13 Constitution saving throw")
     save_match = re.search(r"DC\s+(\d+)\s+(\w+)\s+saving\s+throw", text, re.IGNORECASE)
@@ -89,11 +138,22 @@ def _parse_single_description(raw: dict[str, Any]) -> dict[str, Any] | None:
     )
     if damage_match:
         damage_type = damage_match.group(3).lower()
+        lowered = text.lower()
+        on_save = (
+            "half" if "half as much damage" in lowered or "takes half damage" in lowered else "none"
+        )
         result["damage"] = {
             "average": int(damage_match.group(1)),
             "formula": damage_match.group(2),
             "type": damage_type,
             "type_id": f"damage:{damage_type}",
+            "on_save": on_save,
         }
+
+    if conditions := _extract_conditions(text):
+        result["conditions"] = conditions
+
+    if duration := _extract_duration(text):
+        result["duration"] = duration
 
     return result

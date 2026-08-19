@@ -12,9 +12,29 @@ NOTE: Each class references its progression table (e.g., table:barbarian_progres
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from srd_builder.constants import RULESETS
+from srd_builder.postprocess.ids import normalize_id
+
+_SPECIFIC_WEAPON_REFS = {
+    "clubs": "item:club",
+    "daggers": "item:dagger",
+    "darts": "item:dart",
+    "hand crossbows": "item:crossbow_hand",
+    "javelins": "item:javelin",
+    "light crossbows": "item:crossbow_light",
+    "longswords": "item:longsword",
+    "maces": "item:mace",
+    "quarterstaffs": "item:quarterstaff",
+    "rapiers": "item:rapier",
+    "scimitars": "item:scimitar",
+    "shortswords": "item:shortsword",
+    "sickles": "item:sickle",
+    "slings": "item:sling",
+    "spears": "item:spear",
+}
 
 
 def parse_classes(
@@ -65,15 +85,15 @@ def _build_class_record(data: dict[str, Any], ruleset: str) -> dict[str, Any]:
         "hit_die": data["hit_die"],
         "primary_abilities": data["primary_abilities"],
         "saving_throw_proficiencies": data["saving_throw_proficiencies"],
-        "proficiencies": data["proficiencies"],
+        "proficiencies": _structure_proficiencies(data["proficiencies"]),
         "features": _qualify_feature_ids(data["features"], simple_name),
-        "subclasses": data.get("subclasses", []),
-        "progression": data["progression"],
+        "progression": _structure_progression(data["progression"], simple_name, data["features"]),
         "source": RULESETS[ruleset]["source_id"],
         "page": data["page"],
         "extraction_metadata": {
-            "source_pages": [data["page"]],
+            "source_pages": data["source_pages"],
             "section": "classes",
+            "inferred_fields": ["primary_abilities"],
             "extraction_notes": f"{data['name']} class from SRD 5.1",
         },
     }
@@ -116,8 +136,72 @@ def _build_class_record(data: dict[str, Any], ruleset: str) -> dict[str, Any]:
             tables_referenced.append("table:warlock_spell_slots")
 
     record["tables_referenced"] = sorted(tables_referenced)
+    record["table_roles"] = {
+        "progression": class_table_id,
+        "proficiency_bonus": "table:proficiency_bonus",
+    }
+    spell_slot_tables = [ref for ref in tables_referenced if "spell_slot" in ref]
+    if spell_slot_tables:
+        record["table_roles"]["spell_slots"] = spell_slot_tables[0]
+
+    subclass_feature_refs = [
+        f"feature:{simple_name}:{subclass.split(':', 1)[-1]}"
+        for subclass in data.get("subclasses", [])
+    ]
+    if subclass_feature_refs:
+        record["subclass_feature_refs"] = subclass_feature_refs
 
     return record
+
+
+def _structure_progression(
+    progression: list[dict[str, Any]], owner_simple: str, feature_ids: list[str]
+) -> list[dict[str, Any]]:
+    """Add resolving feature references and the SRD proficiency ladder to rows."""
+
+    available = set(_qualify_feature_ids(feature_ids, owner_simple))
+    rows: list[dict[str, Any]] = []
+    for raw_row in progression:
+        row = dict(raw_row)
+        level = int(row["level"])
+        row["proficiency_bonus"] = 2 + (level - 1) // 4
+        resolved: list[str] = []
+        for label in row.get("features", []):
+            base_label = re.sub(r"\s*\([^)]*\)\s*$", "", label)
+            candidate = f"feature:{owner_simple}:{normalize_id(base_label)}"
+            if candidate in available and candidate not in resolved:
+                resolved.append(candidate)
+        if resolved:
+            row["feature_ids"] = resolved
+        rows.append(row)
+    return rows
+
+
+def _structure_proficiencies(proficiencies: dict[str, Any]) -> dict[str, Any]:
+    """Preserve display proficiencies and add stable categories/item references."""
+
+    structured = dict(proficiencies)
+    armor = proficiencies.get("armor", [])
+    armor_categories: list[str] = []
+    for value in armor:
+        mapped = ["light", "medium", "heavy"] if value == "all" else [value.rstrip("s")]
+        for category in mapped:
+            if category not in armor_categories:
+                armor_categories.append(category)
+
+    weapons = proficiencies.get("weapons", [])
+    weapon_categories = [value for value in weapons if value in {"simple", "martial"}]
+    weapon_refs = [
+        _SPECIFIC_WEAPON_REFS[value] for value in weapons if value in _SPECIFIC_WEAPON_REFS
+    ]
+
+    if armor_categories:
+        structured["armor_categories"] = armor_categories
+    if weapon_categories:
+        structured["weapon_categories"] = weapon_categories
+    if weapon_refs:
+        structured["weapon_refs"] = weapon_refs
+    return structured
 
 
 def _qualify_feature_ids(feature_ids: list[str], owner_simple: str) -> list[str]:

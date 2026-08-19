@@ -79,10 +79,20 @@ if [[ "${MODE}" == "bundle" ]]; then
   # Check docs/
   if [[ -d "${DIST_DIR}/docs" ]]; then
     DOCS_COUNT=$(find "${DIST_DIR}/docs" -name '*.md' -type f | wc -l)
-    if [[ ${DOCS_COUNT} -eq 2 ]]; then
-      echo "✓ docs/ directory (${DOCS_COUNT} files)"
+    EXPECTED_DOCS=(COMPATIBILITY.md DATA_DICTIONARY.md SCHEMAS.md)
+    DOCS_OK=1
+    for doc in "${EXPECTED_DOCS[@]}"; do
+      if [[ ! -f "${DIST_DIR}/docs/${doc}" ]]; then
+        echo "✗ Missing docs/${doc}"
+        DOCS_OK=0
+      fi
+    done
+    if [[ ${DOCS_COUNT} -eq ${#EXPECTED_DOCS[@]} && ${DOCS_OK} -eq 1 ]]; then
+      echo "✓ docs/ directory (${DOCS_COUNT} expected files)"
+    elif [[ ${DOCS_OK} -eq 1 ]]; then
+      echo "✗ docs/ has ${DOCS_COUNT} files (expected ${#EXPECTED_DOCS[@]})"
+      ((ISSUES++))
     else
-      echo "✗ docs/ has ${DOCS_COUNT} files (expected 2)"
       ((ISSUES++))
     fi
   else

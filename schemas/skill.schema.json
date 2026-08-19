@@ -1,10 +1,10 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/wolftales/srd-builder/schemas/skill.schema.json",
+  "$id": "https://wolftales.github.io/srd-builder/schemas/srd_5_1/skill.schema.json",
   "version": "1.0.0",
-  "last_modified": "2025-12-23",
-  "title": "Skill",
-  "description": "A skill in D&D 5e associated with an ability score",
+  "last_modified": "2026-08-18",
+  "title": "SRD 5.1 Skill Record",
+  "description": "A skill in SRD 5.1 associated with an ability score",
   "type": "object",
   "required": [
     "id",

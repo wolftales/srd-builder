@@ -71,6 +71,36 @@ These are line-break hyphenation from the source PDF surviving into user-visible
 break equality comparison and render unpredictably. Good news: **0 records** have the same
 artifact in `description`/`text`, so the cleanup is isolated to `name` on six records.
 
+### 1.4 `disease:sight_rot` is missing its `save` block entirely
+
+```
+disease:sewer_plague    save = {"ability": "constitution", "dc": 11}
+disease:cackle_fever    save = {"ability": "constitution", "dc": 10}
+disease:sight_rot       save = null
+```
+
+Its own text states the save plainly: *"A beast or humanoid that drinks water tainted by sight
+rot must succeed on a **DC 15 Constitution saving throw** or become infected."* That is the same
+sentence form the extractor reads correctly on `sewer_plague` — one of three records, silently
+dropped. Emit `save: {ability: "constitution", dc: 15}`.
+
+Worth noting what is **not** wrong here, since it looked wrong at first glance: `save` is
+*consistent* across all three records as "the save to catch the disease." `cackle_fever`'s DC 10
+is its only infection save (contracted by proximity to a laughing victim), so storing 10 is
+correct. Its two DC 13 saves — the stress-triggered one and the end-of-long-rest recovery one —
+are a different mechanic with no field to live in; see Tier 5 #8.
+
+### 1.5 A wider check that came back mostly clean
+
+For completeness, since 1.4 raised the question: I swept every dataset for records whose prose
+states a `DC n` while the record carries no structured DC anywhere. Diseases is the only place
+this is a defect, because it is the only dataset where a `save` field exists and is
+inconsistently filled. Elsewhere the counts are non-zero — magic_items 45, rules 6, spells 3,
+features 2, equipment 2 — but those schemas declare no save/DC field at all, so prose is the
+only place the number could be. That is a design question (see Tier 5 / the requirements
+section), not a correctness bug, and I am flagging it as clean rather than leaving it as an
+unexamined number someone else has to chase.
+
 ---
 
 ## Tier 2 — the schema documents a shape the builder does not produce
@@ -208,6 +238,11 @@ workaround in §3.1.
 have no consumer, that is an argument for *retract* being cheap and safe — not for ignoring it.
 If you retract any of these, we lose nothing and the schema becomes true.
 
+The sharpest one-line version of why this tier matters: **`meta.json` marks all sixteen datasets
+`"status": "complete"`.** The bundle asserts completeness while carrying 43 declared fields that
+are empty on every record. Whichever way each one resolves, that claim and the schema should end
+up telling the same story.
+
 You already have the right convention for this: `equipment.variant_of`, `.rarity`,
 `.requires_attunement`, `.modifiers` are self-documented `FUTURE:`, `.section`/`.table_header`
 are `INTERNAL:`, and `poisons.type` is `Reserved:`. **Those 7 are correctly handled and need no
@@ -225,7 +260,7 @@ The 43 collapse into 12 decisions:
 | 5 | `spells.source` | 0/319 | **populate** | Inconsistency, not a design gap: `poisons` carry `source: "SRD_CC_v5.1"` and spells carry none. Cheap. |
 | 6 | `rules.related_conditions` | 0/167 | **populate** | 24 of 167 records name a shipped condition in their own text. Highest-precision of the cross-refs. |
 | 7 | `rules.related_spells`, `.related_features`, `.related_tables`, `.parent_id`, `.tags` | 0/167 | **retract, or populate deliberately** | No consumer here, so retracting is free. If you'd rather populate: `related_tables` by naive name-match produces false positives ("proficiency bonus" → `table:rogue_progression`), so it needs real precision work; `tags` only pays off if `index.json` also gains `by_tag`. Both are real work — worth doing properly or not declaring. |
-| 8 | `diseases.effects`, `.incubation`, `.duration`, `.contagion`, `.save.frequency` | 0/3 | **reshape, then populate** | Currently typed as free prose, so populating as-specced yields strings no better than `description`. Typed as `{value\|dice, unit}` and `effects` as condition-id refs, they become executable. Only 3 records — cheap either way. **Also a live bug here:** `disease:sight_rot` is missing its `save` block entirely despite stating "DC 15 Constitution saving throw", and `cackle_fever.save.dc` is 10 (the proximity DC) while its own DC 13 is absent — so `save.dc` means different things on different records. |
+| 8 | `diseases.effects`, `.incubation`, `.duration`, `.contagion`, `.save.frequency` | 0/3 | **reshape, then populate** | Currently typed as free prose, so populating as-specced yields strings no better than `description`. Typed as `{value\|dice, unit}` and `effects` as condition-id refs, they become executable. Only 3 records — cheap either way. **One structural gap worth noting while you are in here:** a disease has more than one save. `cackle_fever` has three — DC 10 to catch it, DC 13 when stressed, DC 13 at each long rest to recover — and the schema models exactly one. The single `save` field currently holds "the save to catch it" consistently across all three records, which is a sound meaning; the recurring and recovery saves simply have nowhere to live. (`sight_rot`'s missing `save` is a straight defect and is filed at §1.4.) |
 | 9 | `classes.equipment`, `.spellcasting.cantrips_known`, `.spellcasting.spells_known` | 0/12, 0/8, 0/8 | **populate** | The SRD ships all three (starting equipment lists, cantrips/spells-known tables). Nothing downstream blocks on them today, but they are straightforwardly extractable and clearly intended. |
 | 10 | `features.level_acquired` | 0/245 | **reshape** — see below | A scalar cannot express the actual relationship. |
 | 11 | `magic_items.summary`, `conditions.summary`, `rules.summary`; `magic_items.variant_of`; `monsters.armor_class.notes`, `.speed.notes`, `.senses.notes` | 0/240, 0/15, 0/167, 0/240, 0/317 ×3 | **retract or populate** | No consumer here either way. The three `summary` fields are the most defensible to keep — a one-sentence tooltip is genuinely useful and derivable from the first sentence of `description`. The `.notes` fields look like extraction slots that never fired. |
@@ -243,6 +278,104 @@ Either respec as `levels: integer[]`, or drop it in favour of an id-keyed edge o
 progression rows (`classes[].progression[].feature_ids` carrying `feature:{class}:{simple_name}`,
 kept alongside the existing human-readable label array). The id edge is what a consumer actually
 needs to resolve "what do I gain at level N?" to real records.
+
+---
+
+---
+
+# Part II — Requirements: what we need that the dataset does not model
+
+Everything above is a defect: something wrong, drifted, or declared-and-empty. **This part is
+different in kind.** These are asks, not bugs — facts about the game system that the bundle does
+not carry at all, surfaced by a consumer that has now built enough mechanics to hit them.
+
+Most of this only became visible in the last few weeks, as a hazard lane, a spell lane and an
+equipment model shipped. Six months ago there would have been nothing to ask for.
+
+**Two filters were applied, and they matter.** Every item below (1) was checked against the
+schemas to confirm the field genuinely is not declared — anything merely declared-and-empty went
+to Tier 5 instead; and (2) **must be extractable from SRD 5.1 text.** Anything that would
+require inventing content beyond the SRD was dropped, and the drops are listed at the end. If
+srd-builder cannot source it from the PDF, it is not a builder ask.
+
+**The most useful finding is a reframing.** A large share of these are not missing data at all —
+the data ships, and nothing *links* or *types* it. Those are the cheap ones, and they are
+grouped separately below.
+
+## II.A — The data already ships; only the link or the type is missing
+
+These need no extraction work. This is the group to do first.
+
+| # | Ask | What ships today | What is missing |
+|---|---|---|---|
+| A1 | **Type the entries in `classes[].tables_referenced`** | Every class carries resolving refs, e.g. `class:wizard` → `["table:proficiency_bonus", "table:spell_slots_full_caster", "table:wizard_progression"]`, and `table:spell_slots_full_caster` is a complete 10-column × 20-row table. **All refs resolve.** | It is an untyped bag. Nothing says which entry is the slot table, which is the progression table, which is proficiency bonus — a consumer must pattern-match on names. A keyed object (`{spell_slots: ..., progression: ..., proficiency_bonus: ...}`) or a `role` per entry makes it usable. |
+| A2 | **Resolve `progression[].features` to feature ids** | `progression[]` rows are `{level, features}`; `features.json` ids are `feature:fighter:action_surge`. | The `features` array holds display strings with parentheticals — `"Action Surge (one use)"`, `"Extra Attack (2)"`, `"Martial Archetype feature"` — that join to nothing. Add `feature_ids: string[]` **alongside** the labels (the labels are the display text and should stay). |
+| A3 | **Give class proficiencies machine refs** | `proficiencies.weapons` / `.armor` are declared and populated on all 12 classes. | The values are English plurals and category words — `"quarterstaffs"`, `"scimitars"`, `"shields"`, `"simple"`, `"martial"`, `"light"`. I checked all **21 distinct tokens against both `name` and `simple_name` on all 259 equipment records: 21 of 21 match nothing.** The field is populated and joins to zero records. Add `weapon_refs` / `armor_category_refs` beside it. |
+| A4 | **Give magic items a machine `category`** | 240 records, each with a display `type` string: `Weapon` 29, `Armor` 17, `Ring` 22, `Potion` 20, `Wondrous item` 120. | No `category` key, and the schema is `additionalProperties: false` so nothing can add one downstream. Blackmoor's weapon and armour locators both gate on `category`, so **46 magic weapons and armours cannot be wielded or worn.** Either add `category` matching equipment.json's vocabulary, or normalise `type` into one. |
+| A5 | **Emit the three weather ladders as tables** | The table extractor works and produced 41 tables — including `table:travel_pace`. | SRD 5.1 p.131 prints three ordinal tables inside Control Weather — Precipitation 1–5 (5 = blizzard), Temperature 1–6 (6 = Arctic cold), Wind 1–5 (5 = Storm). All three were flattened into one run-on string inside `spell:control_weather.description`; `tables.json` has **zero** weather tables. These are the only severity ladders the SRD prints, and they are exactly what a weather system needs. |
+
+## II.B — A rule's mechanics have nowhere to live
+
+`rule.schema.json` is `additionalProperties: false` and declares `text`, `tags`, `related_*` and
+nothing mechanical. So for every rule in the book, the numbers exist only inside prose
+paragraphs. Blackmoor has therefore had to retype them as Python constants — each one a standing
+violation of our own ruling that baseline rules ship as data.
+
+**The single highest-value structural ask in this report: add a `mechanics` block to
+`rule.schema.json`.** Everything in this group follows from it.
+
+| # | Rule | The numbers, and where they are now |
+|---|---|---|
+| B1 | **Death and dying** | DC 10, three successes to stabilise, three failures to die, natural 20 → regain 1 HP, natural 1 → counts as two failures, damage at 0 HP → one failure (two if critical), stabilised creature regains 1 HP after 1d4 hours. All prose in `rule:damage_and_healing/death_saving_throws`. In our code: `resolver.py:672` `target=10`, `combat.py:695` `dc=10` (a **second** copy), `combat.py:684/686` the 3-and-3 thresholds, `condition_lifecycle.py:55` `STABLE_WAKE_WINDOW_TICKS = 4 * 60`. **The SRD's instant-death clause (damage ≥ hit point maximum) is implemented nowhere at all** — with no typed fact, nothing can notice it is missing. |
+| B2 | **Resting** | Short rest ≥ 1 hour, long rest ≥ 8 hours, once per 24 hours, must start above 0 HP, regain half your total Hit Dice (minimum one). In our code: `recovery.py:57` `LONG_REST_DURATION_TICKS = 8 * 60`, `recovery.py:66` `SHORT_REST_DURATION_TICKS = 60`. |
+| B3 | **Falling** | 1d6 bludgeoning per 10 feet, maximum 20d6, lands prone unless it avoids damage. Retyped in `hazards.py` as `_FALLING_DIE`/`_FALLING_FEET_PER_DIE`/`_FALLING_MAX_DICE`. See also C1. |
+| B4 | **Unarmoured AC** | "Without armor or a shield, your AC equals 10 + your Dexterity modifier." Every *armour* record carries a typed `armor_class {base, dex_bonus, max_bonus}` block — the unarmoured baseline, the one every character starts from, appears nowhere in the bundle. |
+| B5 | **Illumination and obscurement** | Bright / dim / darkness, mapping to lightly obscured (disadvantage on sight-based Perception) and heavily obscured (effectively blinded). Prose only. Low priority — Blackmoor models this but does not yet depend on the numbers. |
+| B6 | **Attunement** | 240 records carry `requires_attunement` and 25 carry `attunement_requirements`, but **nothing in the bundle states what attunement costs or the limit of three attuned items.** A grep for "attun" across all 167 rule records returns one hit, and it is a false positive. The Magic Items chapter's rules were not extracted. |
+
+## II.C — A new entity is needed
+
+| # | Ask | Why |
+|---|---|---|
+| C1 | **A hazard / environmental-danger entity** (`hazards.json`) | The single most valuable new dataset for us. There is no hazard entity in the bundle; our entire hazard catalogue is fourteen poisons read from `poisons.json` plus **one profile typed by hand in Python** (falling). Suffocation is named in our code and deliberately refused, because its timer ("1 + Constitution modifier minutes") has no typed home. Proposed record: `{id, name, rule_ref, save: {ability, dc} \| null, damage: {dice, type, scales_per: {value, unit}, max_dice, on_success} \| null, conditions: [condition:*], condition_trigger: damage\|failed_save, duration}`. Note this shape is already proven — it is what our adapter built by hand, and `hazard:falling` populates it exactly. |
+| C2 | **A creature-capability concept — starting with unarmed strike** | ~~Originally filed as "add an `item:unarmed_strike` record". That was wrong, and the SRD says why:~~ `rule:making_an_attack/melee_attacks` states *"a punch, kick, head-butt, or similar forceful blow **(none of which count as weapons)**. On a hit, an unarmed strike deals bludgeoning damage equal to **1 + your Strength modifier**. You are proficient with your unarmed strikes."* An item record would contradict the rule's own "not weapons" clause. Unarmed strike is a **capability essentially every non-inert creature has**, and the dataset has no place for that idea — not a missing catalog row but a missing *kind* of fact. Nearest cheap fix is B-group: a `mechanics` block on the rule carrying `{damage: {value: 1, modifier: "strength", type: "bludgeoning"}, always_proficient: true}`. Flagged separately for us: Blackmoor currently resolves this as **1d6**, which is a house rule, not the SRD. |
+| C3 | **A subclass entity** | Every class names exactly one `subclass:*` id — `subclass:champion`, `subclass:college_of_lore`, `subclass:draconic_bloodline`, … — and **all 12 dangle.** `index.json` contains zero `subclass:` ids. The subclass *features* do ship, filed under the parent class. Either emit subclass records or drop the dangling refs. |
+
+## II.D — Typed value shapes
+
+These are schema-shape asks: a field exists or is planned, but its type cannot express what the
+SRD actually says.
+
+| # | Ask | The problem |
+|---|---|---|
+| D1 | **A duration value type that is not a plain integer** | SRD durations are frequently dice or ability-derived: "poisoned for **4d6** hours", "regains 1 hit point after **1d4** hours", "hold its breath for **1 + its Constitution modifier** minutes". A `{value, unit}` shape cannot hold these; something like `{dice \| value \| formula, unit}` can. This is why our poison derivation takes no duration from `torpor` and why suffocation is uninstalled. |
+| D2 | **`spells.duration.length` is prose** | Declared as `{requires_concentration: bool, length: string}`. 319 spells produce **25 distinct strings**, including dirty variants that prove nothing machine-readable ever consumes them (trailing periods, casing drift). Needs a typed value beside the display string. |
+| D3 | **`spells.casting.time` is prose** | 13 distinct free strings over 319 spells — 241 "1 action", 31 "1 minute", plus reaction entries that bury the trigger in the sentence ("1 reaction, which you take when…"). Our action-economy layer consequently treats every spell as a 1-action cast. Needs `{amount, unit}` plus a separate `reaction_trigger`. |
+| D4 | **A time-unit vocabulary** | Nothing in the bundle states that a round is 6 seconds, or relates round/minute/hour/day. Our adapter defines the whole ladder in Python. |
+| D5 | **Exhaustion triggers** | `condition:exhaustion` is the **best-typed condition in the dataset** — six levels, level 6 = Death, plus stacking and long-rest recovery rules. What is entirely absent is any typed statement of what *causes* a level, though the SRD names triggers explicitly (forced march, going without food or water). Typed levels with untyped triggers is a ladder with no bottom rung. |
+| D6 | **A consumable's effect** | No record anywhere states what drinking a potion does. `item:potion_of_healing` is category `gear` with cost and weight; `magic_item:potion_of_healing` is a name, a rarity and one prose paragraph. Neither schema declares an effect field and both are `additionalProperties: false`, so there is nowhere to put one. Our `2d4+2` is a Python literal (`consumables.py:46`), and the SRD's four-tier ladder (2d4+2 / 4d4+4 / 8d4+8 / 10d4+20) is one run-on sentence. |
+| D7 | **Spell scaling as an increment** | The `scaling` block declares `type`, `base_level` and a human-readable `formula` string — no field for the increment itself, nor for the character levels at which a cantrip steps up. Our adapter hardcodes the cantrip ladder as `(5, 11, 17)` (`spellcasting.py:147`). |
+| D8 | **Feature action cost and uses per rest** | A `features.json` record is prose only. There is no field for what a feature costs to use (action / bonus action / reaction) or how many times it can be used before a rest — the two facts an action-economy layer needs most. |
+| D9 | **Monster action attack kind** | Every SRD statblock action opens by naming its kind — "Melee Weapon Attack:", "Ranged Spell Attack:". The dataset leaves that phrase inside `description[]` and types only a `range` object, so the kind must be inferred from prose. |
+
+## Considered and deliberately dropped
+
+Listed so nobody re-derives them and so you can see where the SRD-extractable filter bit.
+
+| Dropped | Why |
+|---|---|
+| **Cold and heat exposure triggers** | Every fact checked out, but **SRD 5.1 contains no extreme-cold or extreme-heat rule at all.** `condition:exhaustion` names "the long-term effects of freezing or scorching temperatures" and then defers to "the effect's description" — which the SRD never prints. This is the headline of our own open issue #1276, and it is **not a builder ask**: srd-builder cannot extract a rule the document does not contain. Flagging it because it is the one place where the honest answer is "the source material is silent," and any implementation is house-ruling. |
+| **Ammunition marking** | No Python in Blackmoor holds an ammunition fact, nothing consumes ammunition, and no shipped mechanic silently fails. A real future need, but not one the code has hit yet. |
+| **Class proficiency joins** (as a *missing* fact) | The field IS declared and IS populated, so it is not "unmodelled". It survives as **A3** instead — a typed-ref upgrade of an existing field, which is a smaller and more accurate ask. |
+
+## A note on how this list was built
+
+Six parallel investigations, each finding independently checked by a separate adversarial pass,
+and then the load-bearing claims re-verified by hand against the shipped files. That last step
+mattered: **one high-priority finding claimed spell-slot data was missing entirely.** It is not —
+it ships complete, with resolving refs, and the real gap is only that `tables_referenced` is
+untyped. Acting on the unverified version would have had you rebuild data you already shipped.
+Where this section says something is absent, it means someone opened the file and looked.
 
 ---
 
@@ -272,7 +405,8 @@ Two mechanical helps:
 
 1. **§1.1** `spells.effects.save.on_success` — wrong values, silent, widest blast radius
 2. **§2.1 / §2.2** schema drift — cheap, and prevents the next integrator's wasted day
-3. **§1.2 / §1.3** slugs and invisible hyphens — 9 records total, mechanical
+3. **§1.2 / §1.3 / §1.4** slugs, invisible hyphens, and `sight_rot`'s missing save — 10 records
+   total, all mechanical
 4. **§3.2 / §3.1** poisons `on_save`, then `condition`/`duration` — small, bounded, removes a
    regex from a damage path
 5. **§3.3 / §3.4** spell conditions and `related_conditions` — larger, and neither blocks
@@ -280,3 +414,10 @@ Two mechanical helps:
 6. **§4** README wording — resolve together with Tier 5 #1, since they are the same decision
 7. **Tier 5** the remaining declared-but-empty fields — 12 decisions covering 43 fields. Not
    urgent, but none of them should stay in the "declared, unmarked, empty" state.
+
+Then, separately from the release: **Part II §II.A** — five asks where the data already ships and
+only the link or the type is missing. Cheapest value in the whole document, and A4 (magic-item
+`category`) unblocks 46 records that currently cannot be equipped by any consumer. **§II.B's
+`mechanics` block on `rule.schema.json`** is the largest single structural change proposed here
+and the one with the widest downstream effect — it is what would let a rule's numbers stop being
+retyped as constants in every consumer that reads them.

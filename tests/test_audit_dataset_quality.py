@@ -84,3 +84,79 @@ def test_check_unknown_words_skips_items_without_string_name() -> None:
     ]
     findings = list(audit.check_unknown_words_in_names("spell", items, checker))
     assert findings == []
+
+
+def test_schema_contract_flags_undeclared_and_unclassified_empty_fields(
+    monkeypatch,
+    tmp_path: Path,
+) -> None:
+    schema_dir = tmp_path / "schemas"
+    schema_dir.mkdir()
+    (schema_dir / "spell.schema.json").write_text(
+        """{
+          "type": "object",
+          "properties": {
+            "id": {"type": "string"},
+            "source": {"type": "string"},
+            "supported_empty": {
+              "type": "string",
+              "x-srd-builder-status": "supported"
+            },
+            "reserved": {
+              "type": "object",
+              "properties": {"child": {"type": "string"}},
+              "x-srd-builder-status": "reserved"
+            }
+          }
+        }"""
+    )
+    monkeypatch.setattr(audit, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(audit, "DATASET_TO_SCHEMA", {"spells": "spell"})
+
+    findings, populations = audit.check_schema_contract(
+        {"spells": [{"id": "spell:test", "extra": True}]}
+    )
+
+    codes = {finding.code for finding in findings}
+    assert codes == {"schema_output_drift", "unclassified_empty_schema_field"}
+    assert any(
+        population.path == "reserved" and population.status == "reserved"
+        for population in populations
+    )
+    assert any(
+        population.path == "reserved.child" and population.status == "reserved"
+        for population in populations
+    )
+    assert any(
+        population.path == "supported_empty" and population.status == "supported"
+        for population in populations
+    )
+
+
+def test_nested_schema_population_counts_array_items(monkeypatch, tmp_path: Path) -> None:
+    schema_dir = tmp_path / "schemas"
+    schema_dir.mkdir()
+    (schema_dir / "spell.schema.json").write_text(
+        """{
+          "type": "object",
+          "properties": {
+            "effects": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {"condition": {"type": "string"}}
+              }
+            }
+          }
+        }"""
+    )
+    monkeypatch.setattr(audit, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(audit, "DATASET_TO_SCHEMA", {"spells": "spell"})
+
+    findings, populations = audit.check_schema_contract(
+        {"spells": [{"effects": [{"condition": "condition:prone"}]}]}
+    )
+
+    assert findings == []
+    by_path = {population.path: population.present for population in populations}
+    assert by_path["effects[].condition"] == 1

@@ -75,6 +75,22 @@ def parse_poisons_table(
                     poison["save"] = desc_data["save"]
                 if "damage" in desc_data:
                     poison["damage"] = desc_data["damage"]
+                if "conditions" in desc_data:
+                    poison["conditions"] = desc_data["conditions"]
+                if "duration" in desc_data:
+                    poison["duration"] = desc_data["duration"]
+
+                table_pages = page if isinstance(page, list) else [page]
+                description_pages = desc_data.get("pages", [desc_data.get("page")])
+                source_pages = sorted(
+                    {
+                        candidate
+                        for candidate in [*table_pages, *description_pages]
+                        if isinstance(candidate, int)
+                    }
+                )
+                if source_pages:
+                    poison["page"] = source_pages[0] if len(source_pages) == 1 else source_pages
 
             poisons.append(poison)
 

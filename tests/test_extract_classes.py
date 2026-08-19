@@ -53,6 +53,24 @@ def test_each_class_has_expected_page(extracted_classes: list[dict]) -> None:
     assert actual == expected
 
 
+def test_each_class_has_exact_inclusive_source_pages(extracted_classes: list[dict]) -> None:
+    expected = {
+        "Barbarian": list(range(8, 11)),
+        "Bard": list(range(11, 15)),
+        "Cleric": list(range(15, 19)),
+        "Druid": list(range(19, 24)),
+        "Fighter": list(range(24, 26)),
+        "Monk": list(range(26, 30)),
+        "Paladin": list(range(30, 35)),
+        "Ranger": list(range(35, 39)),
+        "Rogue": list(range(39, 42)),
+        "Sorcerer": list(range(42, 46)),
+        "Warlock": list(range(46, 52)),
+        "Wizard": list(range(52, 56)),
+    }
+    assert {entry["name"]: entry["source_pages"] for entry in extracted_classes} == expected
+
+
 def test_source_pages_label(srd_5_1_pdf: Path) -> None:
     assert extract_classes(srd_5_1_pdf)["source_pages"] == "8-55"
 
@@ -94,7 +112,17 @@ def test_proficiencies_match_snapshot(extracted_classes: list[dict], expected: d
 @pytest.mark.parametrize("expected", CLASS_DATA, ids=lambda c: c["name"])
 def test_features_match_snapshot(extracted_classes: list[dict], expected: dict) -> None:
     ex = next(c for c in extracted_classes if c["name"] == expected["name"])
-    assert ex["features"] == expected["features"]
+    assert set(ex["features"]) == {
+        *expected["features"],
+        "feature:ability_score_improvement",
+    }
+
+
+def test_every_class_preserves_ability_score_improvement_heading(
+    extracted_classes: list[dict],
+) -> None:
+    for entry in extracted_classes:
+        assert entry["features"].count("feature:ability_score_improvement") == 1
 
 
 @pytest.mark.parametrize("expected", CLASS_DATA, ids=lambda c: c["name"])

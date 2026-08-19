@@ -1,15 +1,17 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://srd-builder.example.com/schemas/magic_item.schema.json",
-  "version": "2.0.0",
-  "title": "Magic Item",
-  "description": "Schema for D&D 5e SRD magic items",
+  "$id": "https://wolftales.github.io/srd-builder/schemas/srd_5_1/magic_item.schema.json",
+  "version": "3.1.0",
+  "last_modified": "2026-08-18",
+  "title": "SRD 5.1 Magic Item Record",
+  "description": "Schema for magic items from SRD 5.1",
   "type": "object",
   "required": [
     "id",
     "name",
     "simple_name",
     "type",
+    "category",
     "rarity",
     "requires_attunement",
     "description",
@@ -36,6 +38,7 @@
     "aliases": {
       "type": "array",
       "description": "Alternative names or search terms for discoverability",
+      "x-srd-builder-status": "reserved",
       "items": {
         "type": "string",
         "minLength": 1
@@ -45,6 +48,16 @@
       "type": "string",
       "description": "Item type (Armor, Weapon, Wondrous item, Potion, etc.)",
       "minLength": 1
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "weapon",
+        "armor",
+        "gear",
+        "consumable"
+      ],
+      "description": "Machine category shared with equipment records"
     },
     "rarity": {
       "type": "string",
@@ -76,13 +89,88 @@
         "minLength": 1
       }
     },
+    "effects": {
+      "type": "array",
+      "description": "Source-grounded mechanical effects. The v1 SRD 5.1 contract currently emits the Potion of Healing ladder; unsupported item effects remain in description prose.",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "trigger",
+          "options"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "healing"
+            ]
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "consumed"
+            ]
+          },
+          "options": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "rarity",
+                "value"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "rarity": {
+                  "type": "string",
+                  "enum": [
+                    "common",
+                    "uncommon",
+                    "rare",
+                    "very rare"
+                  ]
+                },
+                "value": {
+                  "type": "object",
+                  "required": [
+                    "formula",
+                    "unit"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "formula": {
+                      "type": "string",
+                      "pattern": "^[0-9]+d[0-9]+\\+[0-9]+$"
+                    },
+                    "unit": {
+                      "const": "hit_points"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "summary": {
       "type": "string",
-      "description": "Optional one-sentence summary of the item's primary effect"
+      "description": "Reserved for a future source-grounded summary pass; not emitted in SRD 5.1",
+      "x-srd-builder-status": "reserved"
     },
     "variant_of": {
       "type": "string",
-      "description": "Base item ID if this is a variant (e.g., '+1 longsword' variant_of 'equipment:longsword')"
+      "description": "Reserved until magic/mundane item identity is normalized; not emitted in SRD 5.1",
+      "x-srd-builder-status": "reserved"
     },
     "page": {
       "type": "integer",

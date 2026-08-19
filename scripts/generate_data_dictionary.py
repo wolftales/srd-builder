@@ -8,6 +8,7 @@ patterns, and descriptions to create a comprehensive data dictionary.
 Usage:
     python scripts/generate_data_dictionary.py
     python scripts/generate_data_dictionary.py --output docs/DATA_DICTIONARY.md
+    python scripts/generate_data_dictionary.py --check
 """
 
 import argparse
@@ -166,42 +167,32 @@ def document_schema(schema_name: str, schema: dict[str, Any]) -> list[str]:
     return lines
 
 
-def generate_universal_fields_section() -> list[str]:
-    """Generate documentation for universal fields (shared across all schemas)."""
+def entity_schema_property_intersection(schema_files: list[Path]) -> tuple[set[str], int]:
+    """Return fields declared by every record/entity schema and schema count."""
+    property_sets: list[set[str]] = []
+    for schema_file in schema_files:
+        schema = load_schema(schema_file)
+        properties = schema.get("properties", {})
+        if {"id", "simple_name", "name"}.issubset(properties):
+            property_sets.append(set(properties))
+    if not property_sets:
+        return set(), 0
+    return set.intersection(*property_sets), len(property_sets)
+
+
+def generate_universal_fields_section(schema_files: list[Path]) -> list[str]:
+    """Document only fields actually declared by every entity schema."""
+    shared_fields, schema_count = entity_schema_property_intersection(schema_files)
     lines = [
         "## Universal Fields",
         "",
-        "These fields appear consistently across all entity types:",
-        "",
-        "### `id` **(required)**",
-        "",
-        "**Type:** `string`",
-        "**Pattern:** `<entity_type>:<normalized_name>`",
-        "**Examples:** `monster:adult_red_dragon`, `item:longsword`, `spell:fireball`, `lineage:dwarf`",
-        "**Description:** Stable, globally unique identifier for cross-referencing. Formed by namespacing the entity type with the normalized name.",
-        "",
-        "### `simple_name` **(required)**",
-        "",
-        "**Type:** `string`",
-        "**Pattern:** `^[a-z0-9_]+$` (lowercase alphanumeric + underscores)",
-        "**Examples:** `adult_red_dragon`, `longsword`, `fireball`, `dwarf`",
-        "**Description:** Human-readable identifier without namespace prefix. Used for indexing, search, and sorting.",
-        "",
-        "### `name` **(required)**",
-        "",
-        "**Type:** `string`",
-        '**Description:** Display name from SRD (e.g., "Adult Red Dragon", "Longsword", "Fireball", "Dwarf"). Preserves original capitalization and spacing.',
-        "",
-        "### `aliases` *(optional)*",
-        "",
-        "**Type:** `array` of `string`",
-        "**Constraints:** unique items",
-        '**Description:** Alternative names or search terms for this entity. Used for flexible lookups (e.g., "flask" and "tankard" for "Flask or tankard").',
-        "**Added:** Schema v1.3.0",
-        "",
-        "---",
+        f"The following property names are declared by all {schema_count} record/entity schemas.",
+        "Their constraints and required/optional status remain schema-specific and are documented",
+        "in each schema section below.",
         "",
     ]
+    lines.extend(f"- `{field}`" for field in sorted(shared_fields))
+    lines.extend(["", "---", ""])
     return lines
 
 
@@ -236,12 +227,12 @@ def generate_data_dictionary() -> str:
         "",
     ]
 
-    # Add universal fields section
-    lines.extend(generate_universal_fields_section())
-
     # Process each schema
     schemas_dir = Path("schemas")
     schema_files = sorted(schemas_dir.glob("*.schema.json"))
+
+    # Add the schema-derived universal fields section.
+    lines.extend(generate_universal_fields_section(schema_files))
 
     for schema_file in schema_files:
         schema_name = schema_file.stem.replace(".schema", "")
@@ -257,7 +248,7 @@ def generate_data_dictionary() -> str:
         [
             "## Version History",
             "",
-            "- **v1.3.0** (2025-11-02): Added `aliases` field to all entity schemas, added `lineage` schema",
+            "- **v1.3.0** (2025-11-02): Introduced optional `aliases` on supporting entity schemas and added the `lineage` schema; `aliases` is not a universal field",
             "- **v1.2.0** (2025-10-30): Added `tables` schema with structured reference tables",
             "- **v1.1.0** (2024): Initial schema standardization",
             "",
@@ -284,13 +275,18 @@ def generate_data_dictionary() -> str:
     return "\n".join(lines)
 
 
-def main() -> None:
+def main() -> int:
     parser = argparse.ArgumentParser(description="Generate DATA_DICTIONARY.md from JSON schemas")
     parser.add_argument(
         "--output",
         "-o",
         default="docs/DATA_DICTIONARY.md",
         help="Output file path",
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Fail without writing when the output differs from the schemas",
     )
 
     args = parser.parse_args()
@@ -299,10 +295,19 @@ def main() -> None:
     print("Generating data dictionary from schemas/...")
     content = generate_data_dictionary()
 
+    if args.check:
+        current = output_path.read_text(encoding="utf-8") if output_path.exists() else None
+        if current != content:
+            print(f"✗ {output_path} is out of date; regenerate it from schemas/")
+            return 1
+        print(f"✓ {output_path} is in sync with schemas/")
+        return 0
+
     output_path.write_text(content, encoding="utf-8")
     print(f"✓ Generated {output_path}")
     print(f"  {len(content.splitlines())} lines")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -422,7 +422,65 @@ def test_poison_descriptions_extract_all_14_sections_cleanly() -> None:
         missing_save
     )
 
+    page_by_name = {item["simple_name"]: item["page"] for item in items}
+    assert page_by_name["assassins_blood"] == 204
+    assert page_by_name["midnight_tears"] == 204
+    assert page_by_name["pale_tincture"] == 205
+    assert page_by_name["wyvern_poison"] == 205
+
     assert _warnings == [], f"Poison description extractor produced warnings: {_warnings}"
+
+
+def test_prose_records_carry_exact_source_pages() -> None:
+    _require_pdf_and_fitz()
+    from srd_builder.assemble.assemble_prose import extract_prose_records
+    from srd_builder.parse.parse_conditions import parse_condition_records
+    from srd_builder.parse.parse_diseases import parse_disease_records
+
+    conditions, condition_warnings = extract_prose_records(
+        "conditions", SRD_5_1_PDF, parse_condition_records, "srd_5_1"
+    )
+    diseases, disease_warnings = extract_prose_records(
+        "diseases", SRD_5_1_PDF, parse_disease_records, "srd_5_1"
+    )
+
+    conditions_by_name = {item["name"]: item for item in conditions}
+    diseases_by_name = {item["name"]: item for item in diseases}
+
+    assert conditions_by_name["Blinded"]["page"] == 358
+    assert conditions_by_name["Paralyzed"]["page"] == 358
+    assert conditions_by_name["Paralyzed"]["pages"] == [358, 359]
+    assert conditions_by_name["Petrified"]["page"] == 359
+    assert conditions_by_name["Unconscious"]["page"] == 359
+    assert diseases_by_name["Cackle Fever"]["page"] == 199
+    assert diseases_by_name["Sight Rot"]["page"] == 199
+    assert diseases_by_name["Sight Rot"]["pages"] == [199, 200]
+    assert condition_warnings == []
+    assert disease_warnings == []
+
+
+def test_attunement_transcription_matches_all_five_source_paragraphs() -> None:
+    _require_pdf_and_fitz()
+    from srd_builder.postprocess.rule_mechanics import add_derived_rules
+    from srd_builder.postprocess.text import clean_text
+    from srd_builder.utils.prose import ProseExtractor
+
+    extractor = ProseExtractor(
+        section_name="magic item rule",
+        known_headers=["Attunement", "Wearing and Wielding Items"],
+        start_page=206,
+        end_page=206,
+    )
+    sections, warnings = extractor.extract_from_pdf(SRD_5_1_PDF)
+    source = sections[0]
+    source_body = source["raw_text"][len("Attunement") :].strip()
+    attunement = add_derived_rules([])[0]
+
+    assert source["page"] == 206
+    assert source["pages"] == [206]
+    assert len(attunement["text"]) == 5
+    assert clean_text(" ".join(attunement["text"])) == clean_text(source_body)
+    assert warnings == []
 
 
 def test_class_progression_truncations_are_real() -> None:
@@ -471,11 +529,11 @@ def test_class_progression_truncations_are_real() -> None:
             "_PROGRESSION_FIXES['rogue'][10] override can be dropped."
         )
 
-        # Wizard L20 cell at pi=52: "Signature Spells" — the trailing
+        # Wizard L20 cell at pi=51: "Signature Spells" — the trailing
         # "s" is missing from the L20 cell; "Signature Spell"
         # (singular) extracts. The full plural phrase has zero hits in
         # the table area (y < 500).
-        wizard = doc[52]
+        wizard = doc[51]
         sig_spells_plural = wizard.search_for("Signature Spells")
         table_band = [h for h in sig_spells_plural if h.y0 < 500]
         assert not table_band, (

@@ -104,3 +104,11 @@ def test_age_alignment_size_description_populated(extracted_lineages: list[dict]
         assert race.get("age"), f"{race['name']}: missing age"
         assert race.get("alignment"), f"{race['name']}: missing alignment"
         assert race.get("size_description"), f"{race['name']}: missing size_description"
+
+
+def test_draconic_ancestry_reference_is_a_complete_canonical_id(
+    extracted_lineages: list[dict],
+) -> None:
+    dragonborn = next(race for race in extracted_lineages if race["name"] == "Dragonborn")
+    ancestry = next(trait for trait in dragonborn["traits"] if trait["name"] == "Draconic Ancestry")
+    assert ancestry["references_table"] == "table:draconic_ancestry"

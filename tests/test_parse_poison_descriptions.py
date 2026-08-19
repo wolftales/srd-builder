@@ -6,6 +6,7 @@ from srd_builder.parse.parse_poison_descriptions import (
     _parse_single_description,
     parse_poison_description_records,
 )
+from srd_builder.parse.parse_poisons_table import parse_poisons_table
 
 
 def test_parse_poison_description_records_empty():
@@ -52,6 +53,36 @@ def test_parse_single_description_basic():
     assert result["page"] == 204
 
 
+def test_parse_single_description_preserves_multi_page_provenance():
+    raw = {
+        "name": "Example Poison",
+        "raw_text": "A creature must make a DC 10 Constitution saving throw.",
+        "page": 204,
+        "pages": [204, 205],
+    }
+
+    result = _parse_single_description(raw)
+
+    assert result is not None
+    assert result["page"] == 204
+    assert result["pages"] == [204, 205]
+
+
+def test_table_and_description_pages_are_unioned_in_poison_record():
+    table = {"page": 204, "rows": [["Wyvern Poison", "Injury", "1,200 gp"]]}
+    descriptions = {
+        "wyvern_poison": {
+            "simple_name": "wyvern_poison",
+            "description": "Source prose.",
+            "page": 205,
+        }
+    }
+
+    poison = parse_poisons_table(table, "srd_5_1", descriptions)[0]
+
+    assert poison["page"] == [204, 205]
+
+
 def test_parse_single_description_with_save():
     """Test parsing poison description with save DC."""
     raw = {
@@ -83,6 +114,7 @@ def test_parse_single_description_with_damage():
     assert result["damage"]["average"] == 10
     assert result["damage"]["formula"] == "3d6"
     assert result["damage"]["type"] == "poison"
+    assert result["damage"]["on_save"] == "none"
 
 
 def test_parse_single_description_with_save_and_damage():
@@ -203,3 +235,64 @@ def test_parse_single_description_different_damage_type():
     assert result is not None
     assert "damage" in result
     assert result["damage"]["type"] == "acid"
+
+
+def test_parse_conditions_ignores_provenance_and_contingent_condition() -> None:
+    raw = {
+        "name": "Drow Poison",
+        "raw_text": (
+            "This poison is harvested from an incapacitated creature. "
+            "A target must succeed on a DC 13 Constitution saving throw or be poisoned for 1 hour. "
+            "If the saving throw fails by 5 or more, the target is also unconscious."
+        ),
+        "page": 204,
+    }
+
+    result = _parse_single_description(raw)
+
+    assert result is not None
+    assert result["conditions"] == ["condition:poisoned"]
+    assert result["duration"] == {"value": 1, "unit": "hour"}
+
+
+def test_parse_dice_duration_and_multiple_conditions() -> None:
+    raw = {
+        "name": "Torpor",
+        "raw_text": (
+            "A target must succeed on a DC 15 Constitution saving throw or become poisoned "
+            "for 4d6 hours. The poisoned creature is incapacitated."
+        ),
+        "page": 204,
+    }
+
+    result = _parse_single_description(raw)
+
+    assert result is not None
+    assert result["conditions"] == ["condition:poisoned", "condition:incapacitated"]
+    assert result["duration"] == {"dice": "4d6", "unit": "hour"}
+
+
+def test_parse_damage_success_outcome_phrasings() -> None:
+    half_result = _parse_single_description(
+        {
+            "name": "Assassin's Blood",
+            "raw_text": (
+                "A target must make a DC 10 Constitution saving throw. On a failed save, it "
+                "takes 6 (1d12) poison damage. On a successful save, it takes half damage."
+            ),
+        }
+    )
+    none_result = _parse_single_description(
+        {
+            "name": "Pale Tincture",
+            "raw_text": (
+                "A target must succeed on a DC 16 Constitution saving throw or take "
+                "3 (1d6) poison damage."
+            ),
+        }
+    )
+
+    assert half_result is not None
+    assert none_result is not None
+    assert half_result["damage"]["on_save"] == "half"
+    assert none_result["damage"]["on_save"] == "none"

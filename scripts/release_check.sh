@@ -9,6 +9,7 @@ export PYTHONPATH="src${PYTHONPATH:+:${PYTHONPATH}}"
 
 python -m srd_builder.build --ruleset "${RULESET}" --out "${OUT_DIR}" >/dev/null
 python -m srd_builder.utils.validate --ruleset "${RULESET}" >/dev/null
+python scripts/audit_dataset_quality.py --dist "${OUT_DIR}/${RULESET}" --fail-on critical >/dev/null
 
 # Support both flat structure and data/ subdirectory
 if [[ -d "${OUT_DIR}/${RULESET}" ]]; then
@@ -23,17 +24,30 @@ fi
 # Hash comparison (determinism check). As of v0.38.0 build_report.json lives
 # alongside the bundle (not inside it), so the dataset directory is already
 # clean — every JSON in here is part of the deterministic envelope.
-declare -A HASHES
-mapfile -t FILES < <(find "${DATA_DIR}" -maxdepth 1 -name '*.json' | sort)
-for file in "${FILES[@]}"; do
-  HASHES["${file}"]=$(sha256sum "${file}" | awk '{print $1}')
+hash_file() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  else
+    shasum -a 256 "$1" | awk '{print $1}'
+  fi
+}
+
+FILES=()
+while IFS= read -r file; do
+  FILES[${#FILES[@]}]="${file}"
+done < <(find "${DATA_DIR}" -maxdepth 1 -name '*.json' | sort)
+
+HASHES=()
+for index in "${!FILES[@]}"; do
+  HASHES[${index}]=$(hash_file "${FILES[${index}]}")
 done
 
 python -m srd_builder.build --ruleset "${RULESET}" --out "${OUT_DIR}" >/dev/null
 
-for file in "${FILES[@]}"; do
-  new_hash=$(sha256sum "${file}" | awk '{print $1}')
-  if [[ "${HASHES[${file}]}" != "${new_hash}" ]]; then
+for index in "${!FILES[@]}"; do
+  file=${FILES[${index}]}
+  new_hash=$(hash_file "${file}")
+  if [[ "${HASHES[${index}]}" != "${new_hash}" ]]; then
     echo "Hash mismatch for ${file}" >&2
     exit 1
   fi
@@ -41,8 +55,8 @@ done
 
 # Timestamp check
 if command -v rg &> /dev/null; then
-  if rg --fixed-strings --glob '*.json' --no-heading --line-number 'timestamp' "${DATA_DIR}" >/dev/null 2>&1; then
-    echo "Timestamps found in data files." >&2
+  if rg --regexp '"timestamp(_utc)?"[[:space:]]*:' -- "${FILES[@]}" >/dev/null 2>&1; then
+    echo "Timestamp fields found in deterministic data files." >&2
     exit 1
   fi
 fi
@@ -50,34 +64,49 @@ fi
 # Item count validation (if jq available)
 if command -v jq &> /dev/null; then
   # AUTO-SYNC:check:expected START
-  declare -A EXPECTED=(
-    ["ability_scores.json"]=6
-    ["classes.json"]=12
-    ["conditions.json"]=15
-    ["damage_types.json"]=13
-    ["diseases.json"]=3
-    ["equipment.json"]=259
-    ["features.json"]=245
-    ["lineages.json"]=13
-    ["magic_items.json"]=240
-    ["monsters.json"]=317
-    ["poisons.json"]=14
-    ["rules.json"]=167
-    ["skills.json"]=18
-    ["spells.json"]=319
-    ["tables.json"]=41
-    ["weapon_properties.json"]=11
+  EXPECTED_FILES=(
+    "ability_scores.json"
+    "classes.json"
+    "conditions.json"
+    "damage_types.json"
+    "diseases.json"
+    "equipment.json"
+    "features.json"
+    "lineages.json"
+    "magic_items.json"
+    "monsters.json"
+    "poisons.json"
+    "rules.json"
+    "skills.json"
+    "spells.json"
+    "tables.json"
+    "weapon_properties.json"
   )
-
-  # All datasets use the 'items' key since v0.30.0.
-  declare -A KEYS=()
+  EXPECTED_COUNTS=(
+    6
+    12
+    15
+    13
+    3
+    259
+    245
+    13
+    240
+    317
+    14
+    168
+    18
+    319
+    44
+    11
+  )
   # AUTO-SYNC:check:expected END
 
-  for file in "${!EXPECTED[@]}"; do
+  for index in "${!EXPECTED_FILES[@]}"; do
+    file=${EXPECTED_FILES[${index}]}
     if [[ -f "${DATA_DIR}/${file}" ]]; then
-      key="${KEYS[$file]:-items}"
-      actual=$(jq ".${key} | length" "${DATA_DIR}/${file}" 2>/dev/null || echo "0")
-      expected=${EXPECTED[$file]}
+      actual=$(jq ".items | length" "${DATA_DIR}/${file}" 2>/dev/null || echo "0")
+      expected=${EXPECTED_COUNTS[${index}]}
       if [[ ${actual} -ne ${expected} ]]; then
         echo "Item count mismatch in ${file}: expected ${expected}, found ${actual}" >&2
         exit 1
@@ -85,6 +114,22 @@ if command -v jq &> /dev/null; then
     fi
   done
 fi
+
+# Shipped documentation must be byte-identical to its source after bundle
+# assembly. This catches build ordering that synchronizes only the source copy.
+EXPECTED_DOCS=(COMPATIBILITY.md DATA_DICTIONARY.md SCHEMAS.md)
+for doc in "${EXPECTED_DOCS[@]}"; do
+  source_doc="docs/${doc}"
+  shipped_doc="${DATA_DIR}/docs/${doc}"
+  if [[ ! -f "${shipped_doc}" ]]; then
+    echo "Missing shipped documentation: ${shipped_doc}" >&2
+    exit 1
+  fi
+  if ! cmp -s "${source_doc}" "${shipped_doc}"; then
+    echo "Shipped documentation differs from source: ${doc}" >&2
+    exit 1
+  fi
+done
 
 # Known-truths gate: pins hand-curated field values on specific records so
 # silent parser drift (e.g., "Fireball is now level 4") fails the release.

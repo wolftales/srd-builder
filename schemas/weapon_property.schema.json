@@ -1,10 +1,10 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/wolftales/srd-builder/schemas/weapon_property.schema.json",
+  "$id": "https://wolftales.github.io/srd-builder/schemas/srd_5_1/weapon_property.schema.json",
   "version": "1.0.0",
-  "last_modified": "2025-12-23",
-  "title": "Weapon Property",
-  "description": "A weapon property in D&D 5e (e.g., finesse, versatile, heavy)",
+  "last_modified": "2026-08-18",
+  "title": "SRD 5.1 Weapon Property Record",
+  "description": "A weapon property in SRD 5.1 (e.g., finesse, versatile, heavy)",
   "type": "object",
   "required": [
     "id",

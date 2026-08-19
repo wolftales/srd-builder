@@ -3,8 +3,7 @@
     "source": "SRD_CC_v5.1",
     "ruleset_version": "5.1",
     "game_system": "dnd5e",
-    "schema_version": "2.0.0",
-    "generated_by": "srd-builder v0.38.0"
+    "schema_version": "2.2.0"
   },
   "items": [
     {
@@ -86,7 +85,7 @@
         {
           "name": "Draconic Ancestry",
           "text": "You have draconic ancestry. Choose one type of dragon from the Draconic Ancestry table. Your breath weapon and damage resistance are determined by the dragon type, as shown in the table.",
-          "references_table": "draconic_ancestry"
+          "references_table": "table:draconic_ancestry"
         },
         {
           "name": "Breath Weapon",

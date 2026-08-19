@@ -7,7 +7,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from .ids import normalize_id
-from .text import polish_text_fields
+from .text import collapse_soft_hyphen_runs, polish_text_fields
 
 __all__ = [
     "add_ability_modifiers",
@@ -34,7 +34,7 @@ def unify_simple_name(monster: dict[str, Any]) -> dict[str, Any]:
     """Ensure IDs and nested records use a consistent normalized identifier."""
 
     patched = {**monster}
-    patched_name = str(patched.get("name", "")).rstrip(".")
+    patched_name = collapse_soft_hyphen_runs(str(patched.get("name", ""))).rstrip(".")
     if patched_name:
         patched["name"] = patched_name
 

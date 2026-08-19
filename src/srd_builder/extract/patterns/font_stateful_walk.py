@@ -8,6 +8,7 @@ merge_nameless_into_previous post-pass.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from ._shared import (
@@ -181,6 +182,12 @@ def _extract_font_stateful_walk(
             "post_pass": "merge_nameless_into_previous",    # optional
             "keep_if": {"name_nonempty": True},             # optional final filter
             "track_pages_list": True,                       # default False
+            "skip_span_rules": [                            # optional
+                {
+                    "pattern": r"^footer text$",
+                    "match": {<span predicate>},
+                },
+            ],
         }
 
     Sentinel values usable inside any `attach` dict:
@@ -201,6 +208,11 @@ def _extract_font_stateful_walk(
     post_pass = config.get("post_pass")
     keep_if = config.get("keep_if")
     track_pages_list: bool = config.get("track_pages_list", False)
+    skip_span_patterns = [re.compile(pattern) for pattern in config.get("skip_span_patterns", [])]
+    skip_span_rules = [
+        (re.compile(rule["pattern"]), rule.get("match", {}))
+        for rule in config.get("skip_span_rules", [])
+    ]
 
     records: list[dict[str, Any]] = []
     current: dict[str, Any] | None = None
@@ -223,6 +235,13 @@ def _extract_font_stateful_walk(
                     for span in line.get("spans", []):
                         text = span.get("text", "").strip()
                         if not text:
+                            continue
+                        if any(pattern.search(text) for pattern in skip_span_patterns):
+                            continue
+                        if any(
+                            pattern.search(text) and _span_matches_predicate(span, predicate)
+                            for pattern, predicate in skip_span_rules
+                        ):
                             continue
 
                         # Header detection always takes precedence.
@@ -247,6 +266,8 @@ def _extract_font_stateful_walk(
                                     "", page_num, subfields, buckets, track_pages_list
                                 )
                                 state = initial_state
+                            if track_pages_list and page_num not in current.get("pages", []):
+                                current.setdefault("pages", []).append(page_num)
                             action = rule["action"]
                             atype = action["type"]
                             attach = action.get("attach", {})

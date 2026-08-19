@@ -6,6 +6,7 @@ import jsonschema
 
 from srd_builder.build import build
 from srd_builder.constants import EXTRACTOR_VERSION
+from srd_builder.utils.bundle_fingerprint import bundle_tree_sha256
 from srd_builder.utils.metadata import read_schema_version
 
 
@@ -65,7 +66,12 @@ def test_build_pipeline(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
     out_dir = tmp_path / "dist"
-    report_path = build(ruleset=ruleset, output_format="json", out_dir=out_dir)
+    report_path = build(
+        ruleset=ruleset,
+        output_format="json",
+        out_dir=out_dir,
+        bundle=True,
+    )
     assert report_path.exists()
 
     dist_ruleset_dir = out_dir / ruleset
@@ -89,6 +95,7 @@ def test_build_pipeline(tmp_path, monkeypatch):
     assert "license" in dist_meta
     assert "page_index" in dist_meta
     assert "datasets" in dist_meta
+    assert "builder_version" not in dist_meta
     # datasets block carries file/count/status per dataset
     monsters_entry = dist_meta["datasets"]["monsters"]
     assert monsters_entry["file"] == "monsters.json"
@@ -112,7 +119,7 @@ def test_build_pipeline(tmp_path, monkeypatch):
     assert monsters_meta["dataset"] == "monsters"
     assert monsters_meta["item_count"] == len(monsters_doc["items"])
     assert monsters_meta["extraction_warnings"] == []
-    assert monsters_doc["_meta"]["generated_by"].startswith("srd-builder v")
+    assert "generated_by" not in monsters_doc["_meta"]
     assert len(monsters_doc["items"]) > 0
 
     # build_report.json now lives at dist/build_report.json (one level above the
@@ -124,21 +131,37 @@ def test_build_pipeline(tmp_path, monkeypatch):
     assert sibling_report["ruleset"] == ruleset
     assert "timestamp_utc" in sibling_report
     assert "builder_version" in sibling_report
+    assert sibling_report["bundle_tree_sha256"] == bundle_tree_sha256(dist_ruleset_dir)
 
     index_doc = json.loads(index_path.read_text(encoding="utf-8"))
     assert index_doc["_meta"]["ruleset_version"] == "5.1"
     assert "conflicts" not in index_doc or index_doc["conflicts"]
 
-    # Check determinism: rebuilding should produce identical output (meta.json is now stable)
+    # The complete bundle must remain byte-identical even when only the
+    # producer version changes. Producer identity belongs in build_report.json.
     first_pdf_meta_bytes = pdf_meta_path.read_bytes()
-    meta_bytes = dist_meta_path.read_bytes()
-    monsters_bytes = monsters_path.read_bytes()
-    index_bytes = index_path.read_bytes()
-    build(ruleset=ruleset, output_format="json", out_dir=out_dir)
+    bundle_snapshot = {
+        path.relative_to(dist_ruleset_dir).as_posix(): path.read_bytes()
+        for path in dist_ruleset_dir.rglob("*")
+        if path.is_file()
+    }
+    monkeypatch.setattr(build_module, "__version__", "9.9.9")
+    build(
+        ruleset=ruleset,
+        output_format="json",
+        out_dir=out_dir,
+        bundle=True,
+    )
     assert first_pdf_meta_bytes == pdf_meta_path.read_bytes()
-    assert meta_bytes == dist_meta_path.read_bytes()
-    assert monsters_bytes == monsters_path.read_bytes()
-    assert index_bytes == index_path.read_bytes()
+    rebuilt_snapshot = {
+        path.relative_to(dist_ruleset_dir).as_posix(): path.read_bytes()
+        for path in dist_ruleset_dir.rglob("*")
+        if path.is_file()
+    }
+    assert bundle_snapshot == rebuilt_snapshot
+    rebuilt_report = json.loads(report_path.read_text(encoding="utf-8"))
+    assert rebuilt_report["builder_version"] == "9.9.9"
+    assert rebuilt_report["bundle_tree_sha256"] == bundle_tree_sha256(dist_ruleset_dir)
 
     monkeypatch.setattr(validate_module, "DIST_DIR", out_dir)
     monkeypatch.setattr(validate_module, "RULESETS_DIR", rulesets_root)

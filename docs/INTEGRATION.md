@@ -1,245 +1,224 @@
-# Integration Guide (Consumers)
+# Integration Guide for Bundle Consumers
 
-This document is written for **downstream consumers** of the srd-builder bundle (campaign tools, VTTs, LLM applications, analysis pipelines). It describes the shape of `dist/srd_5_1/`, the conventions consumers should rely on, and how to react when our schemas change.
+`srd-builder` produces a self-contained SRD 5.1 data bundle for campaign
+tools, game engines, VTTs, and analysis applications. Consumers should not need
+to parse the PDF or duplicate producer corrections.
 
-> Looking for *producer-side* build verification? See [docs/VERIFICATION_CHECKLIST.md](docs/VERIFICATION_CHECKLIST.md).
-
----
-
-## Producer / Consumer split
-
-**srd-builder** (upstream) extracts structured JSON from the SRD 5.1 PDF and ships a self-contained bundle. It guarantees:
-
-- Reproducible, deterministic output (same PDF → identical bundle)
-- Schema-validated datasets
-- Full provenance back to the source PDF (page numbers, hash)
-- Stable IDs, stable file shapes within a MAJOR schema version
-
-**Consumers** load the bundle and build the application. The goal is that you never need to re-parse the PDF or maintain your own extraction pipeline.
-
----
+The producer guarantees deterministic bundle bytes for the same source,
+schema-valid records, source provenance, resolving internal references, and a
+documented compatibility policy. Consumers own application-specific behavior
+and should preserve the imported bundle unchanged.
 
 <!-- AUTO-SYNC:int:bundle-header START -->
-## Bundle Layout (v0.39.1)
+## Bundle Layout (v1.0.1)
 <!-- AUTO-SYNC:int:bundle-header END -->
-
-The full bundle lives under `dist/srd_5_1/`:
 
 <!-- AUTO-SYNC:int:bundle-tree START -->
 ```
-dist/srd_5_1/
-├── README.md                  # Generated dynamically from meta.json
-├── meta.json                  # Source of truth for inventory + schema manifest
-├── index.json                 # Cross-dataset lookup maps
-├── build_report.json          # Per-stage parse/postprocess counts
-│
-├── ability_scores.json        # 6     (schema v1.0.0)
-├── classes.json               # 12    (schema v2.1.0)
-├── conditions.json            # 15    (schema v3.0.0)
-├── damage_types.json          # 13    (schema v1.1.0)
-├── diseases.json              # 3     (schema v3.0.0)
-├── equipment.json             # 259   (schema v2.3.0)
-├── features.json              # 245   (schema v4.0.0)
-├── lineages.json              # 13    (schema v2.0.0)
-├── magic_items.json           # 240   (schema v2.0.0)
-├── monsters.json              # 317   (schema v2.1.0)
-├── poisons.json               # 14    (schema v2.1.0)
-├── rules.json                 # 167   (schema v3.1.0)
-├── skills.json                # 18    (schema v1.0.0)
-├── spells.json                # 319   (schema v2.0.0)
-├── tables.json                # 41    (schema v3.1.0)
-├── weapon_properties.json     # 11    (schema v1.0.0)
-│
-├── schemas/                   # All 16 JSON Schema files (copies of /schemas/)
-└── docs/                      # DATA_DICTIONARY.md, SCHEMAS.md (shipped to consumers)
+dist/
+├── build_report.json           # Adjacent, non-deterministic build report
+├── data_quality_report.json    # Adjacent release-audit report
+└── srd_5_1/                    # Byte-deterministic consumer bundle
+    ├── README.md               # Generated from meta.json
+    ├── meta.json               # Dataset + schema manifests
+    ├── index.json              # Cross-dataset lookup maps
+    ├── ability_scores.json        # 6     (schema v1.0.0)
+    ├── classes.json               # 12    (schema v3.1.0)
+    ├── conditions.json            # 15    (schema v3.2.0)
+    ├── damage_types.json          # 13    (schema v1.2.0)
+    ├── diseases.json              # 3     (schema v4.2.0)
+    ├── equipment.json             # 259   (schema v2.5.0)
+    ├── features.json              # 245   (schema v4.1.0)
+    ├── lineages.json              # 13    (schema v2.2.0)
+    ├── magic_items.json           # 240   (schema v3.1.0)
+    ├── monsters.json              # 317   (schema v2.3.0)
+    ├── poisons.json               # 14    (schema v3.0.0)
+    ├── rules.json                 # 168   (schema v3.4.0)
+    ├── skills.json                # 18    (schema v1.0.0)
+    ├── spells.json                # 319   (schema v2.2.0)
+    ├── tables.json                # 44    (schema v3.2.0)
+    ├── weapon_properties.json     # 11    (schema v1.0.0)
+    ├── schemas/                # Record/envelope schemas + exemplars
+    └── docs/                   # COMPATIBILITY, DATA_DICTIONARY, SCHEMAS
 ```
 <!-- AUTO-SYNC:int:bundle-tree END -->
 
 <!-- AUTO-SYNC:int:totals START -->
-**Totals shipped:** 16 datasets, 1,693 items.
+**Totals shipped:** 16 datasets, 1,697 items.
 <!-- AUTO-SYNC:int:totals END -->
 
----
+`dist/srd_5_1/` is the consumer import and distribution unit. `dist/build_report.json` and
+`dist/data_quality_report.json` are adjacent producer reports and are not part
+of the deterministic bundle hash.
 
-## `meta.json` is the source of truth
+## Load `meta.json` first
 
-When a new bundle drops, read `meta.json` first. It tells you everything that shipped without your code having to guess:
-
-```python
-import json
-
-meta = json.loads(open("dist/srd_5_1/meta.json").read())
-
-builder_version = meta["build"]["builder_version"]  # e.g. "0.24.0"
-datasets = meta[
-    "datasets"
-]  # {"monsters": {"file": "monsters.json", "count": 317, "status": "complete"}, ...}
-schemas = meta["schemas"]  # {"monster": "2.0.0", ...}
-```
-
-**Use `datasets` for sanity checks and discovery.** Each entry has `{file, count, status}`. Don't hard-code per-dataset counts in your loader — iterate the manifest and compare against what you actually parsed. If we add a dataset in a future release, your loader picks it up automatically.
-
-**Use `schemas` to gate features.** If you depend on a schema field that's only present at v2.0.0, branch on the version here.
-
----
-
-## Dataset shape
-
-Two shapes ship today:
-
-### Shape A — `items` wrapper (most datasets)
-
-```json
-{
-  "_meta": {
-    "source": "SRD_CC_v5.1",
-    "schema_version": "2.0.0",
-    "format": "unified_items_array",
-    "entity_count": 317,
-    "generated_at": "2026-06-17T00:00:00Z",
-    "builder_version": "0.23.0"
-  },
-  "items": [ ... ]
-}
-```
-
-Used by: `ability_scores`, `classes`, `damage_types`, `equipment`, `lineages`, `magic_items`, `monsters`, `poisons`, `rules`, `skills`, `spells`, `tables`, `weapon_properties`.
-
-### Shape B — dataset-named array key (legacy)
-
-```json
-{
-  "_meta": { ... },
-  "conditions": [ ... ]
-}
-```
-
-Used by: `conditions`, `diseases`, `features`.
-
-Normalizing this is on the roadmap (see [docs/PARKING_LOT.md](docs/PARKING_LOT.md) → "JSON Field Ordering"). Until then, treat the items-array key as either `items` or the dataset's basename. A simple helper:
-
-```python
-def load_items(path: str, dataset: str) -> list[dict]:
-    doc = json.loads(open(path).read())
-    return doc.get("items") or doc[dataset]
-```
-
----
-
-## ID conventions
-
-Every entity has a `{id, name, simple_name}` triple:
-
-| Field | Purpose | Example |
-|-------|---------|---------|
-| `id` | Stable, namespaced identifier — what cross-references point at | `"monster:aboleth"` |
-| `name` | Display name | `"Aboleth"` |
-| `simple_name` | Lowercase, snake_case, ASCII-only — what indexes key on | `"aboleth"` |
-
-**Namespaces shipped:** `ability:`, `class:`, `condition:`, `creature:`, `damage_type:`, `disease:`, `feature:`, `item:`, `lineage:`, `magic_item:`, `monster:`, `npc:`, `poison:`, `rule:`, `skill:`, `spell:`, `table:`, `weapon_property:`.
-
-> **Monster note:** `monsters.json` uses three prefixes — `monster:` (main bestiary, pages 261–365), `creature:` (Appendix MM-A, pages 366–394), `npc:` (Appendix MM-B, pages 395–403). Code that only checked `id.startswith("monster:")` will miss creatures and NPCs. Filter on prefix only when you actually want that subset; otherwise iterate `items`.
-
----
-
-## Cross-references
-
-The v2.0.0 schemas use `*_id` fields to point between datasets:
-
-- `spell.damage_type_id` → `damage_type:fire`
-- `equipment.weapon_property_ids[]` → `weapon_property:versatile`
-- `skill.ability_id` → `ability:strength`
-- `rule.related_spells[]` → `spell:fireball`
-
-Resolve them with `index.json`'s `by_name` maps or by building your own `{id: entity}` dict at load time.
-
----
-
-## Indexes (`index.json`)
-
-`index.json` ships with cross-dataset lookup maps so you don't have to build them. Typical contents:
-
-- `by_name` for every dataset (entity aliases auto-expanded)
-- `by_type` / `by_category` / `by_cr` where it makes sense per dataset
-- Top-level `terminology` aliases (e.g. `"races" → "lineages"`) for backwards-compatible category names
-
-If you need an index we don't ship, it's safe to build one in your loader — just don't write it back into our files.
-
----
-
-## Schema validation
-
-Every dataset ships with a corresponding JSON Schema under `schemas/`. To validate in your CI:
+`meta.json` is the authoritative manifest. Do not hard-code file names, item
+counts, schema versions, or a list of datasets in a loader.
 
 ```python
 import json
-import jsonschema
+from pathlib import Path
 
-meta = json.loads(open("dist/srd_5_1/meta.json").read())
-dataset = "monsters"
+bundle = Path("dist/srd_5_1")
+meta = json.loads((bundle / "meta.json").read_text(encoding="utf-8"))
 
-schema = json.loads(open(f"dist/srd_5_1/schemas/monster.schema.json").read())
-data = json.loads(open(f"dist/srd_5_1/{meta['datasets'][dataset]['file']}").read())
+pdf_hash = meta["build"]["pdf_hash"]
+schema_versions = meta["schemas"]
 
-jsonschema.validate(instance=data, schema=schema)
+datasets = {}
+for name, entry in meta["datasets"].items():
+    document = json.loads((bundle / entry["file"]).read_text(encoding="utf-8"))
+    items = document["items"]
+    if len(items) != entry["count"]:
+        raise ValueError(f"{name}: expected {entry['count']} records, got {len(items)}")
+    datasets[name] = items
 ```
 
-Or shell out to `check-jsonschema`:
+Every dataset has the same top-level shape: `_meta` plus `items`. The `_meta`
+block records source identity, ruleset, record-schema version, source pages,
+PDF hash, item count, and extraction warnings. Producer identity is deliberately
+external to the bundle.
+
+## Treat IDs as opaque
+
+Every record has an exact `id`; most also expose `name` and `simple_name` for
+display and search. Use `id` for references and equality. Do not split it to
+infer type, ownership, or behavior.
+
+The current bundle intentionally retains several source taxonomies:
+
+- monster-family records may use `monster:`, `creature:`, or `npc:`;
+- mundane equipment, magic items, and poisons use separate prefixes; and
+- owner-qualified feature IDs contain more than one colon.
+
+To enumerate a dataset, read its `items` array. To resolve a reference, look up
+the exact ID. Prefix matching is appropriate only when the application truly
+wants that source subset.
+
+```python
+entities_by_id = {
+    record["id"]: record
+    for records in datasets.values()
+    for record in records
+    if "id" in record
+}
+
+damage_type = entities_by_id["damage:fire"]
+```
+
+Changing IDs after v1 requires a MAJOR producer release and a migration note.
+
+## Cross-references worth using
+
+The bundle includes source-grounded references rather than requiring name
+joins. Important examples include:
+
+- `skill.ability_id`;
+- `spell.effects.damage.type_id` and `spell.effects.conditions`;
+- `class.table_roles`, `class.progression[].feature_ids`, and proficiency refs;
+- disease, poison, spell, and rule condition IDs;
+- equipment damage type IDs; and
+- table and feature references on lineages/classes.
+
+`equipment.properties` contains normalized weapon-property tokens such as
+`finesse` and `light`, not typed IDs. Consumers may resolve those tokens against
+`weapon_properties.items[].simple_name`, but must not assume an `id` field was
+embedded in the equipment record.
+
+The producer's release audit checks reference closure. Consumers should still
+fail clearly if a required reference is missing rather than silently matching
+by display name.
+
+## Use `index.json` for discovery
+
+`index.json` provides per-dataset lookup maps, one global `entities` registry,
+cross-reference indexes, aggregate statistics, and a small `aliases` migration
+map for terminology such as `race` → `lineage`.
+
+Entity aliases are not emitted as alternate stable IDs. They support lookup and
+terminology migration only. If a consumer needs a custom index, build it in
+consumer storage and do not write it back into the producer bundle.
+
+## Structured mechanics are opt-in
+
+The source prose remains canonical context. Structured mechanics are additive
+facts that a consumer may execute when it recognizes the schema version.
+
+- spells carry bounded damage/save/area/condition effects;
+- poisons and diseases carry typed saves, durations, conditions, infection,
+  contagion, and recurring checks where supported;
+- `rule.mechanics` initially covers falling, rests, death/dying,
+  stabilization, and attunement; and
+- Potion of Healing carries its four healing options as typed effects.
+
+Unknown or unsupported mechanics are absent, not defaulted. Do not treat a
+missing mechanics block as “the rule has no effect”; read the preserved prose or
+decline execution.
+
+## Validate against shipped schemas
+
+Each dataset maps to a record-schema version in `meta.json.schemas`, and the
+matching schema file ships under `schemas/`. The producer validates every item,
+not the dataset wrapper, against these record schemas.
+
+For full-bundle validation, use the producer command:
 
 ```bash
-check-jsonschema --schemafile dist/srd_5_1/schemas/monster.schema.json \
-                 dist/srd_5_1/monsters.json
+python -m srd_builder.utils.validate --ruleset srd_5_1
 ```
 
----
+In a consumer, choose the schema named by the dataset-to-schema mapping in the
+manifest/documentation, then validate every member of `items`. Validate
+`meta.json` separately with `meta.schema.json`.
 
-## Versioning contract
+## Preserve producer-owned bytes
 
-Three versions matter to consumers:
+Do not reformat, normalize, or regenerate imported JSON, schemas, exemplars, or
+bundle documentation. Exclude the imported path from tree-wide formatters.
 
-| Version | Where it lives | What it tracks |
-|---------|----------------|----------------|
-| **Bundle / package version** | `meta.json.build.builder_version`, dataset `_meta.builder_version` | "Which release of srd-builder produced this bundle?" |
-| **Per-schema version** | `meta.json.schemas.<dataset>.version`, dataset `_meta.schema_version`, schema file `version` | "What data contract should I validate against?" |
-| **Extractor version** | `*_raw.json _meta.extractor_version` (only in source repo, not in the bundle) | Internal — tracks raw PDF extraction format |
+```text
+# Producer-owned bundle — preserve byte identity
+rulesets/srd_5_1/data/**
+rulesets/srd_5_1/build_report.json
+```
 
-**Compatibility rules** (semver):
+Copy the adjacent `build_report.json` without placing it inside the data
+directory. Verify its `bundle_tree_sha256` before installation; it binds the
+reported producer version to the exact imported bytes.
 
-- A **patch** bump (e.g. `2.0.0 → 2.0.1`) is doc/clarification — no consumer changes needed.
-- A **minor** bump (e.g. `2.0.0 → 2.1.0`) is additive — new optional fields, new enum values. Existing consumers keep working.
-- A **major** bump (e.g. `1.x → 2.0.0`) is breaking — renamed/removed fields, type changes. Read the release notes and migrate.
+## Versions and upgrades
 
----
+Consumers should track:
 
-## Upgrade workflow
+| Version | Location | Meaning |
+| --- | --- | --- |
+| Producer | adjacent `build_report.json.builder_version` | Release that produced the bundle |
+| Bundle bytes | adjacent `build_report.json.bundle_tree_sha256` | Exact portable tree fingerprint |
+| Record schema | `meta.json.schemas`, dataset `_meta.schema_version` | Contract for one record type |
+| Source identity | `meta.json.build.pdf_hash`, dataset `_meta.pdf_sha256` | Exact input PDF |
 
-1. Pull the new bundle (`pip install srd-builder==X.Y.Z` or `git pull`)
-2. Read `meta.json` — check `build.builder_version`, `inventory`, and `schemas`
-3. Run your loader against the new bundle in CI; any schema-validation failure tells you which dataset's contract moved
-4. For any schema whose **major** version bumped, consult that release's notes and migrate
-5. Re-run your test suite
+Upgrade workflow:
 
----
+1. Import the new bundle without modifying it.
+2. Compare the adjacent report's producer version/fingerprint, schema versions, and PDF hash.
+3. Validate all records and manifest counts.
+4. Run consumer tests against the exact imported bytes.
+5. For any MAJOR change, follow the producer migration note.
 
-## Provenance and licensing
+The complete compatibility rules are in `docs/COMPATIBILITY.md`.
 
-Every entity preserves source provenance:
+## Provenance and reporting defects
 
-- `page: int` — SRD 5.1 page number the entity was extracted from
-- `source: "SRD 5.1"` — source document identifier
-- `meta.json.license` — full license text
-- `meta.json.build.pdf_sha256` — hash of the source PDF used to build this bundle
+Normal extracted records carry `source` and `page`. Values transcribed or
+derived outside the current extractor are registered in `docs/PROVENANCE.md`
+with their reason, test, and removal trigger.
 
-This is enough for downstream attribution and for verifying you and the producer parsed the same PDF.
+When reporting a producer defect, include:
 
----
-
-## Where to file issues
-
-| Type of problem | Where |
-|-----------------|-------|
-| Extraction bug (wrong value, missing entity) | GitHub Issues with the `data` label |
-| Schema feedback or proposed field | GitHub Issues with the `schema` label |
-| Performance, loader patterns | GitHub Discussions |
-
-When reporting an issue, please include the bundle's `builder_version` and the dataset's `schema_version` — both are in the file's `_meta` block.
+- adjacent `build_report.json.builder_version` and `bundle_tree_sha256`;
+- the dataset and record ID;
+- the dataset `_meta.schema_version`;
+- the relevant source page; and
+- whether the failure is wrong data, missing structure, unresolved reference,
+  or consumer-specific behavior.

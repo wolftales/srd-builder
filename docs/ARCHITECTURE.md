@@ -1,7 +1,7 @@
 # SRD-Builder Architecture
 
 <!-- AUTO-SYNC:arch:version START -->
-**Version:** v0.39.1
+**Version:** v1.0.1
 <!-- AUTO-SYNC:arch:version END -->
 **Purpose:** Technical reference documenting design decisions, tooling choices, and lessons learned
 
@@ -12,27 +12,27 @@
 ## Datasets Overview
 
 <!-- AUTO-SYNC:arch:total-line START -->
-SRD-Builder extracts structured JSON datasets from the SRD 5.1 PDF. The v0.39.1 build ships **16 datasets** containing **1,693 items**:
+SRD-Builder extracts structured JSON datasets from the SRD 5.1 PDF. The v1.0.1 build ships **16 datasets** containing **1,697 items**:
 <!-- AUTO-SYNC:arch:total-line END -->
 
 <!-- AUTO-SYNC:arch:overview-table START -->
 | File | Count | Schema | Description |
 |------|------:|--------|-------------|
 | `ability_scores.json` | 6 | v1.0.0 | Atomic reference: STR/DEX/CON/INT/WIS/CHA |
-| `classes.json` | 12 | v2.1.0 | Character classes with progression |
-| `conditions.json` | 15 | v3.0.0 | Status conditions (poisoned, stunned, etc.) |
-| `damage_types.json` | 13 | v1.1.0 | Atomic reference: damage type vocabulary |
-| `diseases.json` | 3 | v3.0.0 | Cackle Fever, Sewer Plague, Sight Rot |
-| `equipment.json` | 259 | v2.3.0 | Weapons, armor, adventuring gear |
-| `features.json` | 245 | v4.0.0 | Class features and lineage traits |
-| `lineages.json` | 13 | v2.0.0 | Races/lineages with traits |
-| `magic_items.json` | 240 | v2.0.0 | Magic items with descriptions |
-| `monsters.json` | 317 | v2.1.0 | Monsters, creatures, and NPCs |
-| `poisons.json` | 14 | v2.1.0 | Poison gear entries + descriptions |
-| `rules.json` | 167 | v3.1.0 | Core mechanics from 7 chapters |
+| `classes.json` | 12 | v3.1.0 | Character classes with progression |
+| `conditions.json` | 15 | v3.2.0 | Status conditions (poisoned, stunned, etc.) |
+| `damage_types.json` | 13 | v1.2.0 | Atomic reference: damage type vocabulary |
+| `diseases.json` | 3 | v4.2.0 | Cackle Fever, Sewer Plague, Sight Rot |
+| `equipment.json` | 259 | v2.5.0 | Weapons, armor, adventuring gear |
+| `features.json` | 245 | v4.1.0 | Class features and lineage traits |
+| `lineages.json` | 13 | v2.2.0 | Races/lineages with traits |
+| `magic_items.json` | 240 | v3.1.0 | Magic items with descriptions |
+| `monsters.json` | 317 | v2.3.0 | Monsters, creatures, and NPCs |
+| `poisons.json` | 14 | v3.0.0 | Poison gear entries + descriptions |
+| `rules.json` | 168 | v3.4.0 | Core mechanics from 7 chapters |
 | `skills.json` | 18 | v1.0.0 | Atomic reference: skill vocabulary |
-| `spells.json` | 319 | v2.0.0 | Spell list with effects, components, casting |
-| `tables.json` | 41 | v3.1.0 | Reference tables (equipment, expenses, services, madness) |
+| `spells.json` | 319 | v2.2.0 | Spell list with effects, components, casting |
+| `tables.json` | 44 | v3.2.0 | Reference tables (equipment, expenses, services, madness) |
 | `weapon_properties.json` | 11 | v1.0.0 | Atomic reference: weapon property vocabulary |
 <!-- AUTO-SYNC:arch:overview-table END -->
 
@@ -985,25 +985,35 @@ srd-builder uses **three version numbers** that serve different purposes.
 ### 1. Package Version
 
 **Source of truth:** `pyproject.toml` `[project] version` field
-**Current:** `0.23.0`
+**Current:** `1.0.1`
 **Format:** Semantic versioning (`X.Y.Z`)
 
 **Purpose:** Software release version — tracks the package we produce.
 
-**How code reads it:** `src/srd_builder/__init__.py` calls `importlib.metadata.version("srd-builder")` so there is **no version literal in code** — `pyproject.toml` is the single source of truth. The helper script [scripts/bump_version.py](scripts/bump_version.py) updates `pyproject.toml` and regenerates committed fixtures in one step.
+**How code reads it:** `src/srd_builder/__init__.py` reads `pyproject.toml`
+directly in a source checkout and falls back to installed package metadata in
+a wheel. The helper script [scripts/bump_version.py](../scripts/bump_version.py)
+updates `pyproject.toml` and regenerates committed fixtures in one step.
 
 **When it changes:**
-- PATCH (0.X.Z): Bug fixes, documentation updates, non-functional changes
-- MINOR (0.Y.0): New features, new entity types, new optional fields
+- PATCH (X.Y.Z): Bug fixes, documentation updates, and source-fidelity parser
+  corrections; an affected dataset schema may independently receive an
+  additive MINOR bump when optional vocabulary is needed to express the fix
+- MINOR (X.Y.0): Material compatible expansions such as a new ruleset profile,
+  new entity type/dataset, or broad new consumer capability
 - MAJOR (X.0.0): Breaking changes (field renames, type changes, required fields removed)
 
 **Used in:**
 - `pyproject.toml` `[project] version` (canonical)
 - Package distribution (pip install)
-- `meta.json` → `build.builder_version`
-- `build_report.json` → `generated_by`
-- Every dataset's `_meta.generated_by`
-- The dynamic bundle README
+- `build_report.json` → `builder_version`
+- Package distribution metadata
+- Repository release documentation
+
+It is deliberately absent from `meta.json`, dataset `_meta`, exemplars, and
+the generated bundle README. The adjacent report's `bundle_tree_sha256` binds
+the producer release to exact bundle bytes without making those bytes depend
+on the producer version.
 
 **Example changes:**
 - `0.22.1 → 0.22.2`: `make init` auto-clears macOS UF_HIDDEN flag on `.venv` (bug fix)
@@ -1115,7 +1125,7 @@ When releasing a new version:
 ## Reference Data
 
 <!-- AUTO-SYNC:arch:stats-header START -->
-### Dataset Statistics (v0.39.1)
+### Dataset Statistics (v1.0.1)
 <!-- AUTO-SYNC:arch:stats-header END -->
 
 Live counts come from `dist/srd_5_1/meta.json.datasets`. Snapshot for this revision:
@@ -1128,8 +1138,8 @@ Live counts come from `dist/srd_5_1/meta.json.datasets`. Snapshot for this revis
 | equipment | 259 | Weapons, armor, adventuring gear (11 weapon properties) |
 | features | 245 | Class features and lineage traits |
 | magic_items | 240 | Magic items with descriptions |
-| rules | 167 | 7 chapters of core mechanics |
-| tables | 41 | Equipment, expenses, services, madness, etc. |
+| rules | 168 | 7 chapters of core mechanics |
+| tables | 44 | Equipment, expenses, services, madness, etc. |
 | skills | 18 | Atomic reference |
 | conditions | 15 | Status conditions |
 | poisons | 14 | Poison gear + descriptions |
@@ -1139,7 +1149,7 @@ Live counts come from `dist/srd_5_1/meta.json.datasets`. Snapshot for this revis
 | weapon_properties | 11 | Atomic reference |
 | ability_scores | 6 | STR/DEX/CON/INT/WIS/CHA |
 | diseases | 3 | Cackle Fever, Sewer Plague, Sight Rot |
-| **Total** | **1,693** | |
+| **Total** | **1,697** | |
 <!-- AUTO-SYNC:arch:stats-table END -->
 
 ### PDF Typography (SRD 5.1)

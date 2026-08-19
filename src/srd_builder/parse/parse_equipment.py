@@ -444,7 +444,7 @@ def _parse_damage(damage_text: str | None) -> dict[str, str] | None:
         return {
             "dice": match.group(1),
             "type": damage_type,
-            "type_id": damage_type.lower(),
+            "type_id": f"damage:{damage_type.lower()}",
         }
 
     return None

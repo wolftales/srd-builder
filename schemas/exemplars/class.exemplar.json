@@ -20,6 +20,15 @@
     "tools": [
       "example tools"
     ],
+    "armor_categories": [
+      "light"
+    ],
+    "weapon_categories": [
+      "simple"
+    ],
+    "weapon_refs": [
+      "item:example"
+    ],
     "skills": {
       "choose": 0,
       "from": [
@@ -36,6 +45,9 @@
       "features": [
         "example features"
       ],
+      "feature_ids": [
+        "feature:example_owner:example"
+      ],
       "proficiency_bonus": 2,
       "class_specific": {}
     }
@@ -50,8 +62,8 @@
       "example options"
     ]
   },
-  "subclasses": [
-    "subclass:example"
+  "subclass_feature_refs": [
+    "feature:example_owner:example"
   ],
   "spellcasting": {
     "ability": "intelligence",
@@ -66,11 +78,19 @@
   "tables_referenced": [
     "table:example"
   ],
+  "table_roles": {
+    "progression": "table:example",
+    "proficiency_bonus": "table:proficiency_bonus",
+    "spell_slots": "table:example"
+  },
   "extraction_metadata": {
     "source_pages": [
       1
     ],
     "section": "example section",
+    "inferred_fields": [
+      "primary_abilities"
+    ],
     "extraction_date": "2026-01-01",
     "extraction_notes": "example extraction_notes"
   }

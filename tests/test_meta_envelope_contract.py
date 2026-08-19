@@ -1,9 +1,8 @@
 """Envelope contract tests.
 
 Freezes the consumer-visible shape of the bundle envelope so renames
-like ``files`` → ``inventory`` → ``datasets`` cannot ship silently. Any
-such change is a MAJOR ``builder_version`` bump and must update
-``schemas/meta.schema.json``. See docs/COMPATIBILITY.md.
+like ``files`` → ``inventory`` → ``datasets`` cannot ship silently.
+See docs/COMPATIBILITY.md.
 
 Validates two files:
 
@@ -17,6 +16,8 @@ import json
 from pathlib import Path
 
 import pytest
+
+from srd_builder.utils.bundle_fingerprint import bundle_tree_sha256
 
 try:
     from jsonschema import Draft202012Validator
@@ -65,6 +66,20 @@ def test_build_report_lives_outside_bundle() -> None:
         "it must live alongside the bundle directory (dist/build_report.json) "
         "so the bundle stays byte-deterministic."
     )
+
+
+@pytest.mark.skipif(not META_DATA.exists(), reason="No built bundle present")
+@pytest.mark.skipif(not BUILD_REPORT_DATA.exists(), reason="No build_report.json present")
+def test_producer_identity_is_external_and_fingerprint_matches() -> None:
+    meta = json.loads(META_DATA.read_text(encoding="utf-8"))
+    report = json.loads(BUILD_REPORT_DATA.read_text(encoding="utf-8"))
+
+    assert "builder_version" not in meta
+    assert report["bundle_tree_sha256"] == bundle_tree_sha256(META_DATA.parent)
+
+    for entry in meta["datasets"].values():
+        document = json.loads((META_DATA.parent / entry["file"]).read_text(encoding="utf-8"))
+        assert "generated_by" not in document["_meta"]
 
 
 @pytest.mark.skipif(not META_DATA.exists(), reason="No built bundle present")

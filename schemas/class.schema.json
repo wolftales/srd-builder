@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://wolftales.github.io/srd-builder/schemas/class.schema.json",
-  "version": "2.1.0",
-  "last_modified": "2025-12-23",
-  "title": "D&D 5e SRD Class",
-  "description": "Schema for character classes from D&D 5e System Reference Document",
+  "$id": "https://wolftales.github.io/srd-builder/schemas/srd_5_1/class.schema.json",
+  "version": "3.1.0",
+  "last_modified": "2026-08-18",
+  "title": "SRD 5.1 Class Record",
+  "description": "Schema for character classes from SRD 5.1",
   "type": "object",
   "required": [
     "id",
@@ -37,7 +37,8 @@
         "type": "string"
       },
       "uniqueItems": true,
-      "description": "Alternative names or search terms for this class"
+      "description": "Reserved for source-authored alternative names; not emitted in SRD 5.1",
+      "x-srd-builder-status": "reserved"
     },
     "name": {
       "type": "string",
@@ -62,7 +63,7 @@
         ]
       },
       "minItems": 1,
-      "description": "Primary abilities for multiclassing prerequisites"
+      "description": "SRD 5.1 profile classification inferred from each class's Quick Build, spellcasting, and core-feature guidance; not a source-authored field or multiclassing prerequisite rule"
     },
     "saving_throw_proficiencies": {
       "type": "array",
@@ -104,6 +105,41 @@
           },
           "description": "Weapon proficiencies (e.g., 'simple', 'martial', specific weapon names)"
         },
+        "armor_categories": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "light",
+              "medium",
+              "heavy",
+              "shield"
+            ]
+          },
+          "uniqueItems": true,
+          "description": "Machine-readable armor proficiency categories"
+        },
+        "weapon_categories": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "simple",
+              "martial"
+            ]
+          },
+          "uniqueItems": true,
+          "description": "Machine-readable weapon proficiency categories"
+        },
+        "weapon_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^item:[a-z0-9_]+$"
+          },
+          "uniqueItems": true,
+          "description": "Resolving equipment references for specific weapon proficiencies"
+        },
         "tools": {
           "type": "array",
           "items": {
@@ -140,6 +176,7 @@
     "equipment": {
       "type": "object",
       "description": "Starting equipment choices",
+      "x-srd-builder-status": "reserved",
       "properties": {
         "options": {
           "type": "array",
@@ -158,13 +195,14 @@
       },
       "description": "Array of feature IDs (format: feature:{class_simple_name}:{simple_name}) gained by this class"
     },
-    "subclasses": {
+    "subclass_feature_refs": {
       "type": "array",
       "items": {
         "type": "string",
-        "pattern": "^subclass:[a-z_]+$"
+        "pattern": "^feature:[a-z0-9_]+:[a-z0-9_]+$"
       },
-      "description": "Array of subclass IDs available to this class"
+      "uniqueItems": true,
+      "description": "Resolving feature references for the SRD subclass supplied with this class"
     },
     "progression": {
       "type": "array",
@@ -188,6 +226,15 @@
             },
             "description": "Features gained at this level (feature IDs or names)"
           },
+          "feature_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^feature:[a-z0-9_]+:[a-z0-9_]+$"
+            },
+            "uniqueItems": true,
+            "description": "Resolving feature references for the display labels at this level"
+          },
           "proficiency_bonus": {
             "type": "integer",
             "minimum": 2,
@@ -196,6 +243,7 @@
           "class_specific": {
             "type": "object",
             "description": "Class-specific progression values (rage damage, martial arts die, spell slots, etc.)",
+            "x-srd-builder-status": "reserved",
             "additionalProperties": true
           }
         },
@@ -224,14 +272,16 @@
           "items": {
             "type": "integer"
           },
-          "description": "Number of cantrips known by level (index 0 = level 1)"
+          "description": "Reserved duplicate of the typed progression table; not emitted in SRD 5.1",
+          "x-srd-builder-status": "reserved"
         },
         "spells_known": {
           "type": "array",
           "items": {
             "type": "integer"
           },
-          "description": "Number of spells known by level (for classes that know spells)"
+          "description": "Reserved duplicate of the typed progression table; not emitted in SRD 5.1",
+          "x-srd-builder-status": "reserved"
         }
       },
       "additionalProperties": false
@@ -244,6 +294,29 @@
         "pattern": "^table:[a-z_]+$"
       },
       "uniqueItems": true
+    },
+    "table_roles": {
+      "type": "object",
+      "required": [
+        "progression",
+        "proficiency_bonus"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "progression": {
+          "type": "string",
+          "pattern": "^table:[a-z0-9_]+$"
+        },
+        "proficiency_bonus": {
+          "type": "string",
+          "const": "table:proficiency_bonus"
+        },
+        "spell_slots": {
+          "type": "string",
+          "pattern": "^table:[a-z0-9_]+$"
+        }
+      },
+      "description": "Table references keyed by their consumer role"
     },
     "source": {
       "type": "string",
@@ -271,10 +344,22 @@
           "type": "string",
           "description": "TOC section identifier (e.g., 'classes')"
         },
+        "inferred_fields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "primary_abilities"
+            ]
+          },
+          "uniqueItems": true,
+          "description": "Fields emitted as explicitly registered SRD 5.1 profile inferences rather than direct source transcriptions"
+        },
         "extraction_date": {
           "type": "string",
           "format": "date",
-          "description": "ISO 8601 date when data was extracted"
+          "description": "INTERNAL: Build timing lives in build_report.json; not emitted on records",
+          "x-srd-builder-status": "internal"
         },
         "extraction_notes": {
           "type": "string",

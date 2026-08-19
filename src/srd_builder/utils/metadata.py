@@ -7,7 +7,6 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any
 
-from .. import __version__
 from ..constants import RULESETS
 from .page_index import PAGE_INDEX
 
@@ -205,8 +204,7 @@ def meta_block(
     """Generate standardized _meta block with consistent field order.
 
     Base fields are always emitted:
-        source, ruleset_version, game_system, schema_version, generated_by,
-        build_report.
+        source, ruleset_version, game_system, schema_version.
 
     Optional provenance fields are emitted in this order only when supplied
     (additive, see v0.29.3 Phase 1):
@@ -245,7 +243,6 @@ def meta_block(
         "ruleset_version": info["ruleset_version"],
         "game_system": info["game_system"],
         "schema_version": schema_version,
-        "generated_by": f"srd-builder v{__version__}",
     }
     if dataset is not None:
         block["dataset"] = dataset
@@ -301,6 +298,7 @@ def derive_source_pages(records: list[dict[str, Any]]) -> str | None:
     Handles three record shapes:
     - ``page: int``                              (most datasets)
     - ``page: list[int]``                        (poisons)
+    - ``pages: list[int]``                       (multi-page prose records)
     - ``extraction_metadata.source_pages: list`` (lineages)
 
     Returns ``"<lo>-<hi>"`` when records span a range, ``"<n>"`` when all
@@ -313,12 +311,14 @@ def derive_source_pages(records: list[dict[str, Any]]) -> str | None:
             pages.append(page)
         elif isinstance(page, list):
             pages.extend(p for p in page if isinstance(p, int))
-        else:
-            meta = rec.get("extraction_metadata")
-            if isinstance(meta, dict):
-                sp = meta.get("source_pages")
-                if isinstance(sp, list):
-                    pages.extend(p for p in sp if isinstance(p, int))
+        meta = rec.get("extraction_metadata")
+        if isinstance(meta, dict):
+            sp = meta.get("source_pages")
+            if isinstance(sp, list):
+                pages.extend(p for p in sp if isinstance(p, int))
+        sibling_pages = rec.get("pages")
+        if isinstance(sibling_pages, list):
+            pages.extend(p for p in sibling_pages if isinstance(p, int))
     if not pages:
         return None
     lo, hi = min(pages), max(pages)
@@ -429,7 +429,6 @@ def generate_meta_json(  # noqa: PLR0913
     return {
         "source": info["source_id"],
         "ruleset_version": version,
-        "builder_version": __version__,
         "schemas": schemas,
         "license": {
             "type": license_type,
@@ -437,7 +436,7 @@ def generate_meta_json(  # noqa: PLR0913
             "attribution": attribution,
             "conversion_note": (
                 "Converted from the original PDF by srd-builder "
-                f"(https://github.com/wolftales/srd-builder) version {__version__}"
+                "(https://github.com/wolftales/srd-builder)"
             ),
         },
         "build": build_info,

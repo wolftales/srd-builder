@@ -12,9 +12,7 @@ def test_valid_damage_type_refs():
             "items": [
                 {
                     "id": "spell:fireball",
-                    "effects": {
-                        "damage": {"type_id": "fire", "dice": "8d6"}  # Short format
-                    },
+                    "effects": {"damage": {"type_id": "damage:fire", "dice": "8d6"}},
                 }
             ]
         },
@@ -72,6 +70,26 @@ def test_invalid_damage_type_refs():
     validator.validate_damage_type_refs()
     assert len(validator.errors) == 1
     assert "cold" in validator.errors[0]
+
+
+def test_bare_damage_type_ref_is_rejected_even_when_prefixed_id_exists():
+    datasets = {
+        "damage_types": {"items": [{"id": "damage:fire"}]},
+        "monsters": {"items": []},
+        "spells": {
+            "items": [
+                {
+                    "id": "spell:fireball",
+                    "effects": {"damage": {"type_id": "fire", "dice": "8d6"}},
+                }
+            ]
+        },
+        "equipment": {"items": []},
+    }
+
+    validator = ReferenceValidator(datasets)
+    validator.validate_damage_type_refs()
+    assert validator.errors == ["Spell spell:fireball damage type: fire not found"]
 
 
 def test_backward_compat_full_id():
@@ -202,3 +220,50 @@ def test_validate_all_returns_true_on_success():
     result = validator.validate_all()
     assert result is True
     assert len(validator.errors) == 0
+
+
+def test_lineage_nested_and_top_level_table_refs_resolve() -> None:
+    datasets = {
+        "tables": {"items": [{"id": "table:draconic_ancestry"}]},
+        "lineages": {
+            "items": [
+                {
+                    "id": "lineage:dragonborn",
+                    "tables_referenced": ["table:draconic_ancestry"],
+                    "traits": [
+                        {
+                            "name": "Draconic Ancestry",
+                            "references_table": "table:draconic_ancestry",
+                        }
+                    ],
+                }
+            ]
+        },
+    }
+    validator = ReferenceValidator(datasets)
+    validator.validate_table_refs()
+    assert validator.errors == []
+
+
+def test_bare_nested_lineage_table_ref_is_rejected() -> None:
+    datasets = {
+        "tables": {"items": [{"id": "table:draconic_ancestry"}]},
+        "lineages": {
+            "items": [
+                {
+                    "id": "lineage:dragonborn",
+                    "traits": [
+                        {
+                            "name": "Draconic Ancestry",
+                            "references_table": "draconic_ancestry",
+                        }
+                    ],
+                }
+            ]
+        },
+    }
+    validator = ReferenceValidator(datasets)
+    validator.validate_table_refs()
+    assert validator.errors == [
+        "Lineage lineage:dragonborn trait Draconic Ancestry table: draconic_ancestry not found"
+    ]

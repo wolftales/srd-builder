@@ -40,10 +40,13 @@ _PATTERN_EXAMPLES: dict[str, str] = {
     r"^[a-z_:]+$": "example",
     r"^[A-Z]{3}$": "STR",
     r"^d(6|8|10|12)$": "d8",
+    r"^d(6|8|10|12|20)$": "d20",
     r"^\d+d\d+$": "1d8",
     r"^\d+d\d+(\+\d+)?$": "1d8",
     r"^\d+d\d+([+-]\d+)?$": "1d8",
+    r"^\d+d\d+(?:[+-]\d+)?$": "1d8",
     r"^\d+d\d+(\s*[+\-]\s*\d+)?$": "1d8",
+    r"^[0-9]+d[0-9]+\+[0-9]+$": "2d4+2",
     r"^[a-z][a-z0-9\s-]*$": "example",
     r"^[a-z0-9_:]+$": "example",
     r"^(class|lineage):[a-z0-9_]+$": "class:example",
@@ -67,8 +70,24 @@ def _example_for_pattern(pattern: str) -> str:
     return ""
 
 
-def _example_for_property(prop: dict[str, Any], name: str = "") -> Any:
+def _resolve_local_ref(prop: dict[str, Any], root: dict[str, Any]) -> dict[str, Any]:
+    """Resolve a local JSON Schema reference for exemplar generation."""
+
+    reference = prop.get("$ref")
+    if not reference or not reference.startswith("#/"):
+        return prop
+    resolved: Any = root
+    for token in reference[2:].split("/"):
+        resolved = resolved[token.replace("~1", "/").replace("~0", "~")]
+    return {**resolved, **{key: value for key, value in prop.items() if key != "$ref"}}
+
+
+def _example_for_property(
+    prop: dict[str, Any], name: str = "", root: dict[str, Any] | None = None
+) -> Any:
     """Build a value satisfying a single property schema."""
+    root = root or prop
+    prop = _resolve_local_ref(prop, root)
     if "enum" in prop:
         return prop["enum"][0]
     if "const" in prop:
@@ -79,11 +98,11 @@ def _example_for_property(prop: dict[str, Any], name: str = "") -> Any:
         # branch declares only `required`/`properties`).
         branch = {**prop, **prop["oneOf"][0]}
         branch.pop("oneOf", None)
-        return _example_for_property(branch, name)
+        return _example_for_property(branch, name, root)
     if "anyOf" in prop:
         branch = {**prop, **prop["anyOf"][0]}
         branch.pop("anyOf", None)
-        return _example_for_property(branch, name)
+        return _example_for_property(branch, name, root)
 
     prop_type = prop.get("type")
     if isinstance(prop_type, list):
@@ -104,16 +123,27 @@ def _example_for_property(prop: dict[str, Any], name: str = "") -> Any:
     if prop_type == "array":
         item_schema = prop.get("items", {})
         min_items = prop.get("minItems", 1)
-        return [_example_for_property(item_schema, name) for _ in range(max(1, min_items))]
+        count = max(1, min_items)
+        values = [_example_for_property(item_schema, name, root) for _ in range(count)]
+        if prop.get("uniqueItems") and count > 1:
+            item_type = item_schema.get("type")
+            if item_type == "integer":
+                minimum = item_schema.get("minimum", 0)
+                values = [minimum + index for index in range(count)]
+            elif item_type == "number":
+                minimum = item_schema.get("minimum", 0.0)
+                values = [minimum + index for index in range(count)]
+        return values
     if prop_type == "object":
-        return _build_object(prop)
+        return _build_object(prop, root)
     return {}
 
 
-def _build_object(schema: dict[str, Any]) -> dict[str, Any]:
+def _build_object(schema: dict[str, Any], root: dict[str, Any] | None = None) -> dict[str, Any]:
     """Build an object satisfying ``required`` of ``schema``, plus every
     optional declared property. The goal is to show authors the full
     possible shape, not just the minimum that passes validation."""
+    root = root or schema
     result: dict[str, Any] = {}
     properties = schema.get("properties", {})
     required = list(schema.get("required", []))
@@ -121,14 +151,14 @@ def _build_object(schema: dict[str, Any]) -> dict[str, Any]:
     # Required first (preserves field ordering authors expect), then optional.
     for prop_name in required + optional:
         prop = properties.get(prop_name, {})
-        result[prop_name] = _example_for_property(prop, prop_name)
+        result[prop_name] = _example_for_property(prop, prop_name, root)
     min_props = schema.get("minProperties", 0)
     if min_props and len(result) < min_props and "patternProperties" in schema:
         for i, (pat, sub) in enumerate(schema["patternProperties"].items()):
             if len(result) >= min_props:
                 break
             key = _example_for_pattern(pat) or f"k{i}"
-            result[key] = _example_for_property(sub, key)
+            result[key] = _example_for_property(sub, key, root)
     return result
 
 
@@ -136,7 +166,7 @@ def build_exemplar(schema: dict[str, Any]) -> dict[str, Any]:
     """Return a valid instance for ``schema`` exercising every declared
     property (required and optional). Validates against the schema before
     returning to the caller."""
-    return _build_object(schema)
+    return _build_object(schema, schema)
 
 
 def main(argv: list[str] | None = None) -> int:

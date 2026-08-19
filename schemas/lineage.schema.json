@@ -1,9 +1,10 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://srd-builder.example.com/schemas/lineage.schema.json",
-  "version": "2.0.0",
-  "title": "D&D 5e SRD Lineage (Race)",
-  "description": "Schema for character lineages (races) from D&D 5e System Reference Document",
+  "$id": "https://wolftales.github.io/srd-builder/schemas/srd_5_1/lineage.schema.json",
+  "version": "2.2.0",
+  "last_modified": "2026-08-19",
+  "title": "SRD 5.1 Lineage Record",
+  "description": "Schema for character lineages (races) from SRD 5.1",
   "type": "object",
   "required": [
     "id",
@@ -33,7 +34,8 @@
         "type": "string"
       },
       "uniqueItems": true,
-      "description": "Alternative names or search terms for this lineage (e.g., historical 'race' terminology)"
+      "description": "Reserved for source-authored alternative names; not emitted in SRD 5.1",
+      "x-srd-builder-status": "reserved"
     },
     "name": {
       "type": "string",
@@ -131,14 +133,16 @@
           },
           "references_table": {
             "type": "string",
-            "description": "ID of a table referenced by this trait (e.g., draconic_ancestry)"
+            "pattern": "^table:[a-z0-9_]+$",
+            "description": "Complete canonical ID of a table referenced by this trait (e.g., table:draconic_ancestry)"
           },
           "references_spells": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "Simple names of spells referenced by this trait"
+            "description": "Reserved until spell references are extracted as resolving ids",
+            "x-srd-builder-status": "reserved"
           }
         },
         "additionalProperties": false
@@ -170,10 +174,12 @@
             "description": "Additional ability score modifiers from subrace. Positive for bonuses (5e), negative for penalties (3.5e and earlier).",
             "properties": {
               "strength": {
-                "type": "integer"
+                "type": "integer",
+                "x-srd-builder-status": "supported"
               },
               "dexterity": {
-                "type": "integer"
+                "type": "integer",
+                "x-srd-builder-status": "supported"
               },
               "constitution": {
                 "type": "integer"
@@ -207,10 +213,13 @@
                   "type": "string"
                 },
                 "references_table": {
-                  "type": "string"
+                  "type": "string",
+                  "pattern": "^table:[a-z0-9_]+$",
+                  "x-srd-builder-status": "reserved"
                 },
                 "references_spells": {
                   "type": "array",
+                  "x-srd-builder-status": "reserved",
                   "items": {
                     "type": "string"
                   }
@@ -228,7 +237,7 @@
       "description": "IDs of tables from tables.json that are relevant to this lineage",
       "items": {
         "type": "string",
-        "pattern": "^table:[a-z_]+$"
+        "pattern": "^table:[a-z0-9_]+$"
       },
       "uniqueItems": true
     },
@@ -256,7 +265,8 @@
         "extraction_date": {
           "type": "string",
           "format": "date",
-          "description": "ISO 8601 date when data was extracted"
+          "description": "INTERNAL: Build timing lives in build_report.json; not emitted on records",
+          "x-srd-builder-status": "internal"
         },
         "extraction_notes": {
           "type": "string",

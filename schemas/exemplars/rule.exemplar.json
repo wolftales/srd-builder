@@ -29,5 +29,85 @@
   "related_tables": [
     "table:example"
   ],
+  "mechanics": [
+    {
+      "kind": "check",
+      "name": "example",
+      "trigger": "example trigger",
+      "check": {
+        "kind": "ability_check",
+        "dc": 0,
+        "die": "d20",
+        "ability_id": "ability:example",
+        "skill_id": "skill:example"
+      },
+      "value": {
+        "value": 0.0,
+        "dice": "1d8",
+        "formula": "example formula",
+        "unit": "armor_class"
+      },
+      "effect": {
+        "kind": "condition",
+        "operation": "add",
+        "value": {
+          "value": 0.0,
+          "dice": "1d8",
+          "formula": "example formula",
+          "unit": "armor_class"
+        },
+        "damage_type_id": "damage:example",
+        "condition_id": "condition:example",
+        "counter": "example",
+        "state": "example",
+        "resource": "example"
+      },
+      "outcomes": [
+        {
+          "when": "always",
+          "effects": [
+            {
+              "kind": "condition",
+              "operation": "add",
+              "value": {
+                "value": 0.0,
+                "dice": "1d8",
+                "formula": "example formula",
+                "unit": "armor_class"
+              },
+              "damage_type_id": "damage:example",
+              "condition_id": "condition:example",
+              "counter": "example",
+              "state": "example",
+              "resource": "example"
+            }
+          ]
+        }
+      ],
+      "scaling": {
+        "per": {
+          "value": 0.0,
+          "dice": "1d8",
+          "formula": "example formula",
+          "unit": "armor_class"
+        },
+        "maximum": {
+          "value": 0.0,
+          "dice": "1d8",
+          "formula": "example formula",
+          "unit": "armor_class"
+        }
+      },
+      "period": {
+        "value": 0.0,
+        "dice": "1d8",
+        "formula": "example formula",
+        "unit": "armor_class"
+      },
+      "requirements": [
+        "example"
+      ]
+    }
+  ],
   "_meta": {}
 }

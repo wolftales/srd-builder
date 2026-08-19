@@ -20,7 +20,7 @@
     {
       "name": "example name",
       "text": "example text",
-      "references_table": "example references_table",
+      "references_table": "table:example",
       "references_spells": [
         "example references_spells"
       ]
@@ -58,7 +58,7 @@
         {
           "name": "example name",
           "text": "example text",
-          "references_table": "example references_table",
+          "references_table": "table:example",
           "references_spells": [
             "example references_spells"
           ]

@@ -51,6 +51,11 @@ class ReferenceValidator:
             for prop in self.datasets.get("weapon_properties", {}).get("items", [])
             if "id" in prop
         }
+        self.table_ids = {
+            table["id"]
+            for table in self.datasets.get("tables", {}).get("items", [])
+            if "id" in table
+        }
 
     def validate_all(self) -> bool:
         """Run all validation checks. Returns True if valid."""
@@ -66,6 +71,8 @@ class ReferenceValidator:
         self.validate_spell_refs()
         print("  Checking feature references...")
         self.validate_feature_refs()
+        print("  Checking table references...")
+        self.validate_table_refs()
         print("  Checking equipment references...")
         self.validate_equipment_refs()
 
@@ -134,6 +141,15 @@ class ReferenceValidator:
                         self.damage_type_ids,
                         f"Spell {spell['id']} damage type",
                     )
+
+        # Check equipment weapon damage.
+        for item in self.datasets.get("equipment", {}).get("items", []):
+            if damage := item.get("damage"):
+                self._check_ref(
+                    damage.get("type_id"),
+                    self.damage_type_ids,
+                    f"Equipment {item['id']} damage type",
+                )
 
     def validate_ability_refs(self) -> None:
         """Validate all ability_id references."""
@@ -243,6 +259,44 @@ class ReferenceValidator:
                         f"Lineage {lineage['id']} feature",
                     )
 
+    def validate_table_refs(self) -> None:
+        """Validate canonical table IDs in class and lineage records."""
+        for dataset_name in ("classes", "lineages"):
+            for record in self.datasets.get(dataset_name, {}).get("items", []):
+                for table_id in record.get("tables_referenced", []):
+                    self._check_ref(
+                        table_id,
+                        self.table_ids,
+                        f"{dataset_name.removesuffix('s').title()} {record['id']} table reference",
+                    )
+
+        for cls in self.datasets.get("classes", {}).get("items", []):
+            for role, table_id in cls.get("table_roles", {}).items():
+                self._check_ref(
+                    table_id,
+                    self.table_ids,
+                    f"Class {cls['id']} table role {role}",
+                )
+
+        for lineage in self.datasets.get("lineages", {}).get("items", []):
+            for trait in lineage.get("traits", []):
+                if table_id := trait.get("references_table"):
+                    self._check_ref(
+                        table_id,
+                        self.table_ids,
+                        f"Lineage {lineage['id']} trait {trait.get('name', 'unknown')} table",
+                    )
+            for subrace in lineage.get("subraces", []):
+                for trait in subrace.get("traits", []):
+                    if table_id := trait.get("references_table"):
+                        self._check_ref(
+                            table_id,
+                            self.table_ids,
+                            f"Lineage {lineage['id']} subrace "
+                            f"{subrace.get('name', 'unknown')} trait "
+                            f"{trait.get('name', 'unknown')} table",
+                        )
+
     def validate_equipment_refs(self) -> None:
         """Validate equipment cross-references (packs, magic items)."""
         # Check equipment packs
@@ -269,24 +323,7 @@ class ReferenceValidator:
         if not ref_id:
             return  # Optional reference
 
-        # Try exact match first
         if ref_id in valid_ids:
-            return
-
-        # Try with damage: prefix (backward compatibility)
-        if f"damage:{ref_id}" in valid_ids:
-            return
-
-        # Try with ability: prefix
-        if f"ability:{ref_id}" in valid_ids:
-            return
-
-        # Try with skill: prefix
-        if f"skill:{ref_id}" in valid_ids:
-            return
-
-        # Try with condition: prefix
-        if f"condition:{ref_id}" in valid_ids:
             return
 
         # No match found

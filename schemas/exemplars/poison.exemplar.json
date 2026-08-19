@@ -15,13 +15,19 @@
     "dc": 1
   },
   "damage": {
-    "dice": "example dice",
+    "average": 0,
+    "formula": "1d8",
     "type": "example type",
     "type_id": "damage:example",
-    "on_save": "example on_save"
+    "on_save": "half"
   },
-  "condition": "example condition",
-  "duration": "example duration",
+  "conditions": [
+    "condition:example"
+  ],
+  "duration": {
+    "value": 1,
+    "unit": "round"
+  },
   "cost": {
     "amount": 0,
     "currency": "cp"

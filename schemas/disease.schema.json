@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://wolftales.github.io/srd-builder/schemas/disease.schema.json",
-  "version": "3.0.0",
-  "last_modified": "2026-06-19",
-  "title": "SRD 5.1 Disease",
+  "$id": "https://wolftales.github.io/srd-builder/schemas/srd_5_1/disease.schema.json",
+  "version": "4.2.0",
+  "last_modified": "2026-08-19",
+  "title": "SRD 5.1 Disease Record",
   "description": "Diseases from SRD 5.1 pages 199-200. Diseases affect creatures with ongoing effects and save mechanics.",
   "type": "object",
   "required": [
@@ -36,7 +36,8 @@
         "type": "string"
       },
       "uniqueItems": true,
-      "description": "Alternative names or search terms"
+      "description": "Reserved for source-authored alternative names; not emitted in SRD 5.1",
+      "x-srd-builder-status": "reserved"
     },
     "description": {
       "type": "string",
@@ -45,10 +46,26 @@
     "contagion": {
       "type": "object",
       "description": "How the disease spreads",
+      "required": [
+        "methods",
+        "description"
+      ],
+      "additionalProperties": false,
       "properties": {
-        "method": {
-          "type": "string",
-          "description": "Transmission method (e.g., 'contact', 'injury', 'inhaled')"
+        "methods": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "contact",
+              "injury",
+              "ingestion",
+              "proximity"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Source-grounded transmission methods"
         },
         "description": {
           "type": "string",
@@ -59,7 +76,18 @@
     "save": {
       "type": "object",
       "description": "Saving throw to resist or recover",
+      "required": [
+        "role",
+        "ability",
+        "ability_id",
+        "dc"
+      ],
+      "additionalProperties": false,
       "properties": {
+        "role": {
+          "const": "infection",
+          "description": "This save determines whether the disease is contracted"
+        },
         "ability": {
           "type": "string",
           "enum": [
@@ -77,32 +105,304 @@
           "minimum": 1,
           "description": "Save DC"
         },
+        "ability_id": {
+          "type": "string",
+          "pattern": "^ability:[a-z]+$"
+        },
         "frequency": {
           "type": "string",
-          "description": "How often saves are made (e.g., 'at the end of each long rest')"
+          "description": "Reserved for sources whose infection save repeats",
+          "x-srd-builder-status": "reserved"
         }
       }
     },
     "effects": {
-      "type": "array",
+      "type": "object",
       "description": "List of mechanical effects while diseased",
-      "items": {
-        "type": "string",
-        "minLength": 1
+      "additionalProperties": false,
+      "properties": {
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^condition:[a-z0-9_]+$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "notes": {
+          "type": "array",
+          "x-srd-builder-status": "reserved",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
       }
     },
     "incubation": {
-      "type": "string",
-      "description": "Time before effects manifest (e.g., '1d4 days')"
+      "description": "Typed time from infection until symptoms manifest",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "unit": {
+              "type": "string",
+              "enum": [
+                "hour",
+                "day",
+                "week"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "dice",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "dice": {
+              "type": "string",
+              "pattern": "^\\d+d\\d+(?:[+-]\\d+)?$"
+            },
+            "unit": {
+              "type": "string",
+              "enum": [
+                "hour",
+                "day",
+                "week"
+              ]
+            }
+          }
+        }
+      ]
     },
     "duration": {
-      "type": "string",
-      "description": "How long the disease lasts"
+      "type": "object",
+      "description": "Reserved for a fixed disease duration; SRD 5.1 diseases end through recovery or a cure",
+      "x-srd-builder-status": "reserved"
+    },
+    "checks": {
+      "type": "array",
+      "description": "Additional checks triggered while the disease is active",
+      "items": {
+        "type": "object",
+        "required": [
+          "role",
+          "ability",
+          "ability_id",
+          "dc",
+          "trigger"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "symptom",
+              "recovery"
+            ]
+          },
+          "ability": {
+            "type": "string",
+            "enum": [
+              "strength",
+              "dexterity",
+              "constitution",
+              "intelligence",
+              "wisdom",
+              "charisma"
+            ]
+          },
+          "ability_id": {
+            "type": "string",
+            "pattern": "^ability:[a-z]+$"
+          },
+          "dc": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "trigger": {
+            "type": "string",
+            "minLength": 1
+          },
+          "repeat": {
+            "type": "string",
+            "enum": [
+              "end_of_each_turn",
+              "end_of_long_rest"
+            ]
+          },
+          "on_failure": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": false,
+            "properties": {
+              "damage": {
+                "type": "object",
+                "required": [
+                  "average",
+                  "formula",
+                  "type",
+                  "type_id"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "average": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "formula": {
+                    "type": "string",
+                    "pattern": "^\\d+d\\d+(?:[+-]\\d+)?$"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "type_id": {
+                    "type": "string",
+                    "pattern": "^damage:[a-z0-9_]+$"
+                  }
+                }
+              },
+              "conditions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^condition:[a-z0-9_]+$"
+                },
+                "uniqueItems": true
+              },
+              "duration": {
+                "type": "object",
+                "required": [
+                  "value",
+                  "unit"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "value": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "unit": {
+                    "type": "string",
+                    "enum": [
+                      "round",
+                      "minute",
+                      "hour",
+                      "day"
+                    ]
+                  }
+                }
+              },
+              "failure_threshold": {
+                "type": "object",
+                "required": [
+                  "count",
+                  "effect"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "effect": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          },
+          "on_success": {
+            "type": "object",
+            "minProperties": 1,
+            "anyOf": [
+              {
+                "required": [
+                  "ends_conditions"
+                ]
+              },
+              {
+                "required": [
+                  "dc_reduction",
+                  "recovers_at_dc"
+                ]
+              }
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "ends_conditions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^condition:[a-z0-9_]+$"
+                },
+                "uniqueItems": true
+              },
+              "dc_reduction": {
+                "type": "object",
+                "required": [
+                  "formula",
+                  "targets"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "formula": {
+                    "type": "string",
+                    "pattern": "^\\d+d\\d+(?:[+-]\\d+)?$"
+                  },
+                  "targets": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "this_check",
+                        "symptom_check"
+                      ]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                  }
+                }
+              },
+              "recovers_at_dc": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
     },
     "page": {
       "type": "integer",
       "minimum": 1,
       "description": "Page number in source PDF"
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 2,
+      "uniqueItems": true,
+      "description": "Ordered source pages when the disease spans more than one page"
     },
     "source": {
       "type": "string",
@@ -110,7 +410,8 @@
     },
     "_meta": {
       "type": "object",
-      "description": "INTERNAL: Builder metadata"
+      "description": "INTERNAL: Builder metadata",
+      "x-srd-builder-status": "internal"
     }
   }
 }

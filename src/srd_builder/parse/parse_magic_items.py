@@ -96,6 +96,7 @@ def _parse_single_item(raw: dict[str, Any], ruleset: str) -> dict[str, Any]:
     result = {
         "name": name,
         "type": item_type,
+        "category": _category_for_type(item_type),
         "rarity": rarity,
         "requires_attunement": requires_attunement,
         "description": description,
@@ -103,11 +104,60 @@ def _parse_single_item(raw: dict[str, Any], ruleset: str) -> dict[str, Any]:
         "source": RULESETS[ruleset]["source_id"],
     }
 
+    effects = _extract_effects(name, desc_text)
+    if effects:
+        result["effects"] = effects
+
     # Optional fields
     if attunement_reqs:
         result["attunement_requirements"] = attunement_reqs
 
     return result
+
+
+def _category_for_type(item_type: str) -> str:
+    """Map SRD magic-item display types onto the equipment category vocabulary."""
+
+    if item_type == "Armor":
+        return "armor"
+    if item_type == "Weapon":
+        return "weapon"
+    if item_type in {"Potion", "Scroll"}:
+        return "consumable"
+    return "gear"
+
+
+def _extract_effects(name: str, description: str) -> list[dict[str, Any]]:
+    """Extract bounded, source-authored effects from supported magic items.
+
+    v1 intentionally proves the shared effect/value shape with the Potion of
+    Healing ladder only. Unsupported effects stay in source prose rather than
+    being inferred.
+    """
+
+    if name.casefold() != "potion of healing":
+        return []
+
+    pattern = re.compile(
+        r"(?P<label>Greater healing|Superior healing|Supreme healing|Healing)\s+"
+        r"(?P<rarity>Common|Uncommon|Rare|Very rare)\s+"
+        r"(?P<formula>\d+d\d+\s*\+\s*\d+)",
+        re.IGNORECASE,
+    )
+    options = [
+        {
+            "name": match.group("label").capitalize(),
+            "rarity": match.group("rarity").lower(),
+            "value": {
+                "formula": re.sub(r"\s+", "", match.group("formula")),
+                "unit": "hit_points",
+            },
+        }
+        for match in pattern.finditer(description)
+    ]
+    if not options:
+        return []
+    return [{"kind": "healing", "trigger": "consumed", "options": options}]
 
 
 def _reconstruct_text(blocks: list[dict[str, Any]]) -> str:

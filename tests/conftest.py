@@ -27,16 +27,9 @@ def srd_5_1_pdf() -> Path:
 
 
 def _assert_golden_matches(rendered: str, expected_path: Path) -> None:
-    """Compare a rendered JSON document against an on-disk golden fixture.
-
-    Ignores `_meta.generated_by`, which is tied to the package version and is
-    not a data-fidelity field. Version sync between fixtures and the package
-    is verified separately by `test_version_consistency.py`.
-    """
+    """Compare a rendered JSON document against an on-disk golden fixture."""
     rendered_doc = json.loads(rendered)
     expected_doc = json.loads(expected_path.read_text(encoding="utf-8"))
-    if "_meta" in expected_doc and "_meta" in rendered_doc:
-        expected_doc["_meta"]["generated_by"] = rendered_doc["_meta"].get("generated_by")
     assert rendered_doc == expected_doc
 
 

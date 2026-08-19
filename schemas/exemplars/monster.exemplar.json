@@ -66,6 +66,16 @@
   "aliases": [
     "example aliases"
   ],
+  "challenge_rating": 0,
+  "xp_value": 0,
+  "size": "Tiny",
+  "type": "example type",
+  "alignment": "example alignment",
+  "saving_throws": {},
+  "skills": {},
+  "hit_dice": "1d8",
+  "languages": "example languages",
+  "page": 1,
   "speed": {
     "walk": 0,
     "swim": 0,
@@ -109,5 +119,14 @@
       "name": "example name",
       "condition_id": "condition:example"
     }
+  ],
+  "traits": [
+    {}
+  ],
+  "legendary_actions": [
+    {}
+  ],
+  "reactions": [
+    {}
   ]
 }

@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://wolftales.github.io/srd-builder/schemas/monster.schema.json",
-  "version": "2.1.0",
-  "last_modified": "2026-06-22",
-  "title": "Monster",
+  "$id": "https://wolftales.github.io/srd-builder/schemas/srd_5_1/monster.schema.json",
+  "version": "2.3.0",
+  "last_modified": "2026-08-18",
+  "title": "SRD 5.1 Monster Record",
   "type": "object",
   "additionalProperties": true,
   "required": [
@@ -32,12 +32,82 @@
         "type": "string"
       },
       "uniqueItems": true,
-      "description": "Alternative names or search terms for this monster"
+      "description": "Reserved for source-authored alternative names; not emitted in SRD 5.1",
+      "x-srd-builder-status": "reserved"
     },
     "name": {
       "type": "string",
       "minLength": 1,
       "description": "Display name"
+    },
+    "challenge_rating": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Challenge rating as a numeric value; fractional ratings use decimals"
+    },
+    "xp_value": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Experience points awarded for the creature"
+    },
+    "size": {
+      "type": "string",
+      "enum": [
+        "Tiny",
+        "Small",
+        "Medium",
+        "Large",
+        "Huge",
+        "Gargantuan"
+      ]
+    },
+    "type": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Creature type, including any source qualifier"
+    },
+    "alignment": {
+      "type": "string",
+      "minLength": 1
+    },
+    "saving_throws": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "description": "Saving-throw bonuses keyed by ability"
+    },
+    "skills": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "description": "Skill bonuses keyed by skill"
+    },
+    "hit_dice": {
+      "type": "string",
+      "pattern": "^\\d+d\\d+$"
+    },
+    "languages": {
+      "type": "string",
+      "description": "Source language line preserved for display"
+    },
+    "page": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 1
+        }
+      ],
+      "description": "Page number or pages in the source PDF"
     },
     "armor_class": {
       "description": "Armor class structured object",
@@ -62,7 +132,8 @@
         },
         "notes": {
           "type": "string",
-          "description": "Additional context (e.g., with shield)"
+          "description": "Reserved for armor context not represented by the SRD 5.1 parser",
+          "x-srd-builder-status": "reserved"
         }
       },
       "additionalProperties": false
@@ -119,7 +190,8 @@
         },
         "notes": {
           "type": "string",
-          "description": "Additional movement notes"
+          "description": "Reserved for movement context not represented by the SRD 5.1 parser",
+          "x-srd-builder-status": "reserved"
         }
       },
       "additionalProperties": false
@@ -286,7 +358,8 @@
         },
         "notes": {
           "type": "string",
-          "description": "Additional sense notes (blind beyond this radius, etc.)"
+          "description": "Reserved for sense context not represented by the SRD 5.1 parser",
+          "x-srd-builder-status": "reserved"
         }
       },
       "additionalProperties": false
@@ -386,6 +459,27 @@
         },
         "additionalProperties": false
       }
+    },
+    "traits": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Passive and special traits"
+    },
+    "legendary_actions": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Legendary action options"
+    },
+    "reactions": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "description": "Reaction options"
     },
     "actions": {
       "type": "array",

@@ -180,6 +180,19 @@ types). Treat every new bespoke file as a regression on that goal.
 
 ## Active: Data integrity follow-ups
 
+### Complete the v1.0 data contract
+
+Blackmoor's full-bundle audit exposed more than a poison-parser defect: wrong
+values, incomplete migrations, schema/output drift, silently empty promises,
+and missing shared representations for executable SRD 5.1 rules. Treat these as
+one bounded v1 release effort rather than a queue of unrelated field patches.
+
+The stable surface, explicit non-goals, delivery waves, and acceptance gates are
+captured in [planning/v1_release_plan.md](planning/v1_release_plan.md).
+Individual fixes such as poison extraction belong under that plan and must not
+land as partial migrations. Generalized extraction, cross-ruleset modeling, and
+module integration are Scribe research and are not v1 blockers.
+
 - **Independent reference cross-check** — spot-check ~10 items per
   dataset against an independent SRD source (Open5e API, D&D Beyond
   machine-readable dumps) to detect single-source bias. Treat

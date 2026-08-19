@@ -1,9 +1,9 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://srd-builder.github.io/schemas/table.schema.json",
-  "version": "3.1.0",
-  "last_modified": "2026-06-22",
-  "title": "SRD 5.1 Reference Table Schema",
+  "$id": "https://wolftales.github.io/srd-builder/schemas/srd_5_1/table.schema.json",
+  "version": "3.2.0",
+  "last_modified": "2026-08-18",
+  "title": "SRD 5.1 Reference Table Record",
   "description": "Schema for reusable reference tables (experience by CR, spell slots, proficiency bonus, etc.)",
   "type": "object",
   "required": [
@@ -32,7 +32,8 @@
         "type": "string"
       },
       "uniqueItems": true,
-      "description": "Alternative names or search terms for this table"
+      "description": "Reserved for source-authored alternative names; not emitted in SRD 5.1",
+      "x-srd-builder-status": "reserved"
     },
     "name": {
       "type": "string",
@@ -70,7 +71,8 @@
           },
           "description": {
             "type": "string",
-            "description": "Optional explanation of column contents"
+            "description": "Reserved for source-authored column explanations; not emitted in SRD 5.1",
+            "x-srd-builder-status": "reserved"
           }
         }
       }

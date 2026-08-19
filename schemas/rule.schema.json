@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://wolftales.github.io/srd-builder/schemas/rule.schema.json",
-  "version": "3.1.0",
-  "last_modified": "2026-06-22",
-  "title": "SRD 5.1 Rule",
+  "$id": "https://wolftales.github.io/srd-builder/schemas/srd_5_1/rule.schema.json",
+  "version": "3.4.0",
+  "last_modified": "2026-08-18",
+  "title": "SRD 5.1 Rule Record",
   "description": "Game rules and mechanics from SRD 5.1 core chapters (abilities, combat, spellcasting, adventuring). Rules are prose-first mechanical descriptions with optional tags and cross-references.",
   "type": "object",
   "required": [
@@ -16,6 +16,179 @@
     "text"
   ],
   "additionalProperties": false,
+  "$defs": {
+    "mechanicValue": {
+      "type": "object",
+      "required": [
+        "unit"
+      ],
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "value"
+          ]
+        },
+        {
+          "required": [
+            "dice"
+          ]
+        },
+        {
+          "required": [
+            "formula"
+          ]
+        }
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "dice": {
+          "type": "string",
+          "pattern": "^\\d+d\\d+$"
+        },
+        "formula": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "armor_class",
+            "creatures",
+            "damage",
+            "failures",
+            "feet",
+            "hit_dice",
+            "hit_points",
+            "hours",
+            "items",
+            "rests",
+            "short_rests",
+            "successes"
+          ]
+        }
+      }
+    },
+    "mechanicEffect": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "condition",
+            "counter",
+            "damage",
+            "death",
+            "healing",
+            "restore_resource",
+            "state"
+          ]
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "add",
+            "apply",
+            "restore",
+            "set"
+          ]
+        },
+        "value": {
+          "$ref": "#/$defs/mechanicValue"
+        },
+        "damage_type_id": {
+          "type": "string",
+          "pattern": "^damage:[a-z0-9_]+$"
+        },
+        "condition_id": {
+          "type": "string",
+          "pattern": "^condition:[a-z0-9_]+$"
+        },
+        "counter": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "state": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "resource": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        }
+      }
+    },
+    "mechanicOutcome": {
+      "type": "object",
+      "required": [
+        "when",
+        "effects"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "when": {
+          "type": "string",
+          "enum": [
+            "always",
+            "critical_hit",
+            "damage_applied",
+            "noncritical_damage",
+            "failure",
+            "natural_1",
+            "natural_20",
+            "success",
+            "threshold_met"
+          ]
+        },
+        "effects": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/mechanicEffect"
+          }
+        }
+      }
+    },
+    "mechanicCheck": {
+      "type": "object",
+      "required": [
+        "kind",
+        "dc"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "ability_check",
+            "saving_throw"
+          ]
+        },
+        "die": {
+          "type": "string",
+          "pattern": "^d(6|8|10|12|20)$"
+        },
+        "dc": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ability_id": {
+          "type": "string",
+          "pattern": "^ability:[a-z0-9_]+$"
+        },
+        "skill_id": {
+          "type": "string",
+          "pattern": "^skill:[a-z0-9_]+$"
+        }
+      }
+    }
+  },
   "properties": {
     "id": {
       "type": "string",
@@ -42,7 +215,8 @@
     "parent_id": {
       "type": "string",
       "pattern": "^rule:[a-z0-9_]+(/[a-z0-9_]+)*$",
-      "description": "Optional parent rule ID for hierarchical nesting (use sparingly)"
+      "description": "Reserved for a future explicit rule hierarchy; not emitted in SRD 5.1",
+      "x-srd-builder-status": "reserved"
     },
     "aliases": {
       "type": "array",
@@ -50,11 +224,13 @@
         "type": "string"
       },
       "uniqueItems": true,
-      "description": "Alternative names or legacy terminology for this rule"
+      "description": "Reserved for source-authored alternative names; not emitted in SRD 5.1",
+      "x-srd-builder-status": "reserved"
     },
     "summary": {
       "type": "string",
-      "description": "One-sentence description for tooltips and previews"
+      "description": "Reserved for a future source-grounded summary pass; not emitted in SRD 5.1",
+      "x-srd-builder-status": "reserved"
     },
     "text": {
       "type": "array",
@@ -90,7 +266,8 @@
           "condition"
         ]
       },
-      "uniqueItems": true
+      "uniqueItems": true,
+      "x-srd-builder-status": "reserved"
     },
     "related_conditions": {
       "type": "array",
@@ -108,7 +285,8 @@
         "type": "string",
         "pattern": "^spell:[a-z0-9_]+$"
       },
-      "uniqueItems": true
+      "uniqueItems": true,
+      "x-srd-builder-status": "reserved"
     },
     "related_features": {
       "type": "array",
@@ -117,7 +295,8 @@
         "type": "string",
         "pattern": "^feature:[a-z0-9_]+$"
       },
-      "uniqueItems": true
+      "uniqueItems": true,
+      "x-srd-builder-status": "reserved"
     },
     "related_tables": {
       "type": "array",
@@ -126,7 +305,88 @@
         "type": "string",
         "pattern": "^table:[a-z0-9_]+$"
       },
-      "uniqueItems": true
+      "uniqueItems": true,
+      "x-srd-builder-status": "reserved"
+    },
+    "mechanics": {
+      "type": "array",
+      "description": "Bounded SRD 5.1 mechanics derived from adjacent source prose. This is a tagged vocabulary for shared checks, values, effects, durations, costs, limits, and thresholds; it is not a universal RPG rules model.",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "check",
+              "cost",
+              "damage",
+              "duration",
+              "effect",
+              "formula",
+              "limit",
+              "threshold"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "trigger": {
+            "type": "string",
+            "minLength": 1
+          },
+          "check": {
+            "$ref": "#/$defs/mechanicCheck"
+          },
+          "value": {
+            "$ref": "#/$defs/mechanicValue"
+          },
+          "effect": {
+            "$ref": "#/$defs/mechanicEffect"
+          },
+          "outcomes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/mechanicOutcome"
+            }
+          },
+          "scaling": {
+            "type": "object",
+            "required": [
+              "per",
+              "maximum"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "per": {
+                "$ref": "#/$defs/mechanicValue"
+              },
+              "maximum": {
+                "$ref": "#/$defs/mechanicValue"
+              }
+            }
+          },
+          "period": {
+            "$ref": "#/$defs/mechanicValue"
+          },
+          "requirements": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "uniqueItems": true
+          }
+        }
+      }
     },
     "page": {
       "type": "integer",
@@ -139,7 +399,8 @@
     },
     "_meta": {
       "type": "object",
-      "description": "INTERNAL: Builder metadata (timestamps, notes)"
+      "description": "INTERNAL: Builder metadata (timestamps, notes)",
+      "x-srd-builder-status": "internal"
     }
   }
 }

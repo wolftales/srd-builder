@@ -126,12 +126,30 @@ DATASET_CONFIG: dict[str, Any] = {
             "to_state": "description",
         },
     ],
-    # End-of-page carry: keep a header-only record alive into the next page
-    # rather than committing it incomplete.
+    # A spell ends at the next spell header, not at a page boundary. Carry the
+    # complete record and its current header/description state so continuation
+    # prose remains ordered description content on the following page.
     "carry_if": {
         "name_nonempty": True,
-        "bucket_empty": "description_blocks",
     },
+    "skip_span_rules": [
+        {
+            "pattern": r"^System\s+Reference\s+Document\s+5\.1$",
+            "match": {
+                "font_exact": "Calibri",
+                "size_min": 10.5,
+                "size_max": 11.0,
+            },
+        },
+        {
+            "pattern": r"^(?:11[4-9]|1[2-8]\d|19[0-4])$",
+            "match": {
+                "font_exact": "GillSans-SemiBold",
+                "size_min": 10.5,
+                "size_max": 11.0,
+            },
+        },
+    ],
     "post_pass": "merge_nameless_into_previous",
     "keep_if": {"name_nonempty": True},
     "track_pages_list": True,

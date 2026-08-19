@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://wolftales.github.io/srd-builder/schemas/poison.schema.json",
-  "version": "2.1.0",
-  "last_modified": "2026-06-22",
-  "title": "SRD 5.1 Poison",
+  "$id": "https://wolftales.github.io/srd-builder/schemas/srd_5_1/poison.schema.json",
+  "version": "3.0.0",
+  "last_modified": "2026-08-18",
+  "title": "SRD 5.1 Poison Record",
   "description": "Poisons from SRD 5.1 pages 204-205. Poisons with application methods, effects, and costs.",
   "type": "object",
   "required": [
@@ -36,11 +36,13 @@
         "type": "string"
       },
       "uniqueItems": true,
-      "description": "Alternative names"
+      "description": "Reserved for source-authored alternative names; not emitted in SRD 5.1",
+      "x-srd-builder-status": "reserved"
     },
     "type": {
       "type": "string",
-      "description": "Reserved: when present on poison records this is the damage type label (e.g., 'poison'). The application-method enum lives on 'poison_type'."
+      "description": "Reserved legacy damage-type label; application method lives on poison_type and damage type on damage.type",
+      "x-srd-builder-status": "reserved"
     },
     "poison_type": {
       "type": "string",
@@ -59,6 +61,11 @@
     "save": {
       "type": "object",
       "description": "Saving throw to resist effects",
+      "required": [
+        "ability",
+        "dc"
+      ],
+      "additionalProperties": false,
       "properties": {
         "ability": {
           "type": "string",
@@ -80,10 +87,24 @@
     "damage": {
       "type": "object",
       "description": "Poison damage",
+      "required": [
+        "average",
+        "formula",
+        "type",
+        "type_id",
+        "on_save"
+      ],
+      "additionalProperties": false,
       "properties": {
-        "dice": {
+        "average": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Average damage printed by the source"
+        },
+        "formula": {
           "type": "string",
-          "description": "Damage dice (e.g., '1d12')"
+          "pattern": "^\\d+d\\d+(?:[+-]\\d+)?$",
+          "description": "Damage formula (e.g., '1d12')"
         },
         "type": {
           "type": "string",
@@ -96,21 +117,83 @@
         },
         "on_save": {
           "type": "string",
-          "description": "Damage on successful save (e.g., 'half', 'none')"
+          "enum": [
+            "half",
+            "none"
+          ],
+          "description": "Damage remaining after a successful save"
         }
       }
     },
-    "condition": {
-      "type": "string",
-      "description": "Condition imposed by poison (e.g., 'poisoned')"
+    "conditions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^condition:[a-z0-9_]+$"
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Unconditional conditions imposed by the poison, in source order"
     },
     "duration": {
-      "type": "string",
-      "description": "How long poison effects last"
+      "description": "Fixed or dice-based duration of the poison's conditions",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "unit": {
+              "type": "string",
+              "enum": [
+                "round",
+                "minute",
+                "hour",
+                "day"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "dice",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "dice": {
+              "type": "string",
+              "pattern": "^\\d+d\\d+(?:[+-]\\d+)?$"
+            },
+            "unit": {
+              "type": "string",
+              "enum": [
+                "round",
+                "minute",
+                "hour",
+                "day"
+              ]
+            }
+          }
+        }
+      ]
     },
     "cost": {
       "type": "object",
       "description": "Purchase cost",
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "additionalProperties": false,
       "properties": {
         "amount": {
           "type": "integer",
@@ -159,7 +242,8 @@
     },
     "_meta": {
       "type": "object",
-      "description": "INTERNAL: Builder metadata"
+      "description": "INTERNAL: Builder metadata",
+      "x-srd-builder-status": "internal"
     }
   }
 }

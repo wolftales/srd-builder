@@ -16,7 +16,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..utils.condition_references import find_condition_references
 from .ids import normalize_id
+from .rule_mechanics import mechanics_for_rule
 from .text import clean_text, polish_text
 
 
@@ -89,6 +91,14 @@ def clean_rule_record(rule: dict[str, Any]) -> dict[str, Any]:
     if rule.get("tags"):
         cleaned_record["tags"] = sorted(set(rule["tags"]))
 
+    related_conditions = find_condition_references(polished_text)
+    if related_conditions:
+        cleaned_record["related_conditions"] = related_conditions
+
+    mechanics = mechanics_for_rule(rule_id)
+    if mechanics:
+        cleaned_record["mechanics"] = mechanics
+
     # Cross-reference fields (only include if non-empty)
     for ref_field in [
         "related_conditions",
@@ -96,7 +106,7 @@ def clean_rule_record(rule: dict[str, Any]) -> dict[str, Any]:
         "related_features",
         "related_tables",
     ]:
-        if rule.get(ref_field):
+        if rule.get(ref_field) and ref_field not in cleaned_record:
             cleaned_record[ref_field] = sorted(set(rule[ref_field]))
 
     return cleaned_record

@@ -147,7 +147,124 @@ PDF  ─►  text extraction  ─►  raw JSON (verbatim blocks)
   - **Tests.** Two reproducer tests in `tests/test_pdf_provenance.py` call the actual `split_column` extractor and pin the broken cells (`test_paladin_l2_divine_smite_column_drift`, `test_ranger_progression_column_drift`); when the extractor is re-tuned and these fail, the corrections module can be retired. Four parity tests in new `tests/test_canonical_spell_slots.py` assert that the shipped paladin L2 row, all 20 ranger Spells Known + slot rows, and both derived spell-slot tables match canonical SRD truth byte-for-byte.
   - **PROVENANCE entry** added for `correct_class_progressions.py` with `reason_code: pdf_corruption`, removal trigger documented (re-tune `column_boundaries` in `extraction_metadata.py` and confirm reproducers fail), reproducer + parity tests linked.
   - **BACKLOG entry** added (`Combining-overlay strikethrough in spellcaster progressions`) tracking the separate pre-existing cosmetic issue surfaced during this work: all 8 spellcaster source progression tables retain the PDF's raw U+0336 combining strikethrough character in em-dash cells (467 occurrences total). Out of scope for v0.39.1 because (a) it predates the column-drift bugs, (b) the derived spell-slot tables already normalize it via `_clean_cell`, and (c) the fix-path would change 467 cells across 8 tables and warrants its own release notes.
-- �🚀 v1.0.0 — Complete SRD 5.1 in JSON (stable release)
+- 🟡 **v0.40.1 — corrected v1.0.0 candidate (2026-08-18)** — The public SRD 5.1
+  contract is implemented and entering final consumer validation.
+  - Source-grounded correctness fixes cover spell saves, diseases, poisons,
+    malformed identifiers/names, and schema/output drift.
+  - Additive links and structures cover class table roles, feature and
+    proficiency references, magic-item categories and effects, Control Weather
+    tables, and a bounded set of rule mechanics.
+  - All zero-population schema properties are classified; identity remains
+    stable and opaque for v1 rather than undergoing a late namespace migration.
+  - Release documentation now defines the stable surface, provenance,
+    compatibility policy, integration workflow, and migration checklist.
+  - `0.40.0` exposed producer-version leakage inside 21 otherwise deterministic
+    bundle files and remains an immutable rejected checkpoint. `0.40.1` moves
+    producer/run identity to the adjacent build report, adds an exact bundle
+    tree fingerprint, and proves version-only changes leave bundle bytes intact.
+    Further producer fixes use `0.40.2+`; clean ratification promotes the
+    result to `1.0.0`.
+  - Remaining release gate: review the exact candidate bundle with Blackmoor,
+    resolve only producer-contract blockers, then stamp and publish v1.0.0.
+  - See [the v1 release contract](planning/v1_release_plan.md),
+    [data decisions](planning/v1_data_decisions.md), and
+    [consumer migration notes](releases/MIGRATION_v0.39.1_to_v1.0.0.md).
+- 🟡 **v0.40.2 — source-fidelity correction candidate (2026-08-18)** — Independent
+  review rejected immutable checkpoint `0.40.1`; this candidate corrects only
+  the SRD producer contract.
+  - Spell extraction now carries records across pages, filters PDF footers,
+    requires all source header fields, and proves all 319 emitted descriptions
+    equal their ordered source spans. Optional damage/save facts are omitted
+    when the bounded schema cannot represent them honestly; source-authored
+    `special`, mile, sphere, and hemisphere ranges are preserved.
+  - Equipment damage references now use canonical `damage:*` IDs and the
+    build validator no longer accepts bare-ID compatibility fallbacks.
+  - Conditions, diseases, poison descriptions, merged poison records, target
+    tables, and progression-derived tables now carry their actual source pages.
+  - Attunement preserves all five source paragraphs; Cackle Fever separates
+    the stress symptom check from its end-of-turn recovery check; damage at 0
+    hit points uses mutually exclusive noncritical/critical outcomes.
+  - The generated data dictionary is a checked build artifact. Release archive
+    publication refuses overwrites and input overlap, builds through a
+    temporary file, and publishes atomically.
+  - Blackmoor importer and adapter findings remain consumer follow-ups; no
+    Blackmoor code is part of this correction.
+  - Rejected after packaging: the shipped `docs/SCHEMAS.md` table still named
+    the five superseded schema versions. The archive remains immutable evidence
+    and is not eligible for promotion.
+- 🟡 **v0.40.3 — schema-contract correction candidate (2026-08-18)** — Preserves
+  `0.40.2` unchanged and corrects its shipped documentation mismatch.
+  - `docs/SCHEMAS.md` now derives its wrapper example and complete schema-version
+    table from `meta.json`; envelope versions derive from their schema files.
+  - The same synchronization check runs in pre-commit and `make verify-ci`, so
+    a future schema bump cannot ship with a stale consumer table.
+  - No SRD record, schema, reference, or source-provenance semantics changed
+    from `0.40.2`; Blackmoor importer and adapter work remains consumer-owned.
+  - Rejected after independent review: spell save/condition mechanics, class
+    progression feature closure, class/derived-table provenance, and the data
+    dictionary's universal-field claim still contained producer defects. The
+    archive remains immutable evidence and is not eligible for promotion.
+- 🟡 **v0.40.4 — producer-contract correction candidate (2026-08-18)** — Preserves
+  `0.40.3` unchanged and corrects only the four SRD-datafile findings from its
+  independent review.
+  - Symbol preserves the source's successful-save half damage; condition links
+    are emitted only for conditions the spell actually applies.
+  - Ability Score Improvement is retained for all 12 classes, closing 63
+    resolvable class-progression feature links.
+  - Class records carry exact inclusive source spans and explicitly disclose
+    `primary_abilities` as a registered profile inference; the proficiency
+    bonus table inherits its actual source-table provenance.
+  - The generated data dictionary derives universal entity fields from the
+    real 16-schema intersection instead of claiming `aliases` universally.
+  - Blackmoor importer, adapter, and runtime behavior are outside this
+    producer candidate and are not release findings here.
+  - Rejected after independent review: the Dragonborn trait retained one bare
+    nested table ID, the canonical bundle copied `SCHEMAS.md` before source-doc
+    synchronization, and `PROVENANCE.md` overpromised `_provenance` on all
+    `pdf_missing` records. The archive remains immutable evidence.
+- 🟡 **v0.40.5 — reference/doc/provenance correction candidate (2026-08-19)** —
+  Preserves `0.40.4` unchanged and corrects its three producer findings.
+  - Dragonborn now emits `table:draconic_ancestry` in both nested and top-level
+    fields; the lineage schema requires canonical table IDs and the build
+    rejects unresolved table references.
+  - Bundle assembly recopies collateral after generated-doc synchronization;
+    tests and the release check compare every shipped document byte-for-byte
+    with its source.
+  - The provenance policy now accurately distinguishes the structured
+    equipment cross-reference-glue block from registry-based `pdf_missing`
+    transcriptions.
+  - Blackmoor importer, adapter, and runtime behavior remain outside this
+    producer candidate.
+  - Rejected after independent review: the JSON round-trip gate scanned only
+    bundle-root files, allowing one escaped em dash in nested
+    `schemas/meta.schema.json`; serialization documentation also incorrectly
+    claimed that indented `json.dumps` keeps short arrays inline.
+- 🟡 **v0.40.6 — recursive serialization correction candidate (2026-08-19)** —
+  Preserves `0.40.5` unchanged and corrects its sole remaining byte-format
+  contract cluster.
+  - The meta-schema description uses a literal em dash without changing schema
+    semantics or its version.
+  - The format-stability gate recursively checks every JSON dataset, schema,
+    envelope, and exemplar in the bundle.
+  - Compatibility and generated bundle documentation now describe Python's
+    actual indented-array formatting without asserting a Prettier-specific
+    transformation.
+  - **RATIFIED 2026-08-19:** independent whole-artifact review found no v1
+    blockers. All 56 bundle files and the adjacent report matched across the
+    archive, producer tree, and Blackmoor installation.
+- ✅ **v1.0.0 — stable SRD 5.1 producer contract (2026-08-19)** — Promotes the
+  ratified `0.40.6` data/schema contract without adding post-ratification
+  mechanics or cross-ruleset scope. Final artifact and fingerprints are
+  generated by the complete release-gate sequence.
+- ✅ **v1.0.1 — structured-mechanics fidelity patch (2026-08-19)** — Preserves
+  the v1 bundle layout and identifiers while correcting the three non-blocking
+  findings retained after ratification. Black Tentacles now emits its applied
+  `condition:restrained` reference even though the same sentence states when
+  the spell ends. Cackle Fever now structures its long-rest DC-reduction,
+  recovery-at-zero, and three-failure consequence through the generic disease
+  parser (`disease` schema `4.2.0`). The Wizard extraction-quality reproducer
+  now probes the actual progression page. No manual PDF transcription or
+  consumer-specific adapter change is involved.
 - 🏗️ v2.0.0 — Data Model Restructure (field grouping, nested objects, API-first patterns)
 
 ---
@@ -3522,9 +3639,16 @@ Created reusable components for future prose sections (diseases, madness, poison
 
 **Goal:** First stable release with complete SRD 5.1 coverage and production-ready quality.
 
+> **Current checkpoint (2026-08-18):** The historical outline below records
+> the original target. The authoritative release-candidate scope and gates are
+> now [the v1 release contract](planning/v1_release_plan.md). Rules are no
+> longer optional: the bundle ships the extracted rules dataset plus a bounded,
+> source-grounded structured-mechanics layer. The only consumer gate still
+> outside this repository is Blackmoor importing the exact candidate bundle.
+
 **Prerequisites:**
 - All core datasets complete (v0.11.0 Features, v0.12.0 NPCs, v0.13.0 Misc Creatures, v0.14.0 Magic Items)
-- v0.15.0 Rules (optional - may defer to v1.1.0)
+- Rules dataset and bounded structured mechanics complete
 - v0.16.0 Quality & Polish complete
 
 **Complete SRD 5.1 Coverage (12+ datasets):**
@@ -3540,7 +3664,7 @@ Created reusable components for future prose sections (diseases, madness, poison
 - ✅ Poisons (14)
 - ✅ Features (~150-200 class/lineage features)
 - ✅ Magic Items (TBD count)
-- ⏳ Rules (optional - defer to v1.1.0 if needed)
+- ✅ Rules (source prose plus bounded structured mechanics)
 
 **Why This is v1.0.0:**
 - Complete extraction of essential SRD 5.1 content

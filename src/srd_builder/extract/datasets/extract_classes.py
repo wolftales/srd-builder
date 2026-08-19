@@ -100,7 +100,7 @@ _ABILITY_NAMES_LOWER = (
 # grepping pages 8, 24, 26 for /[Pp]rimary/ — zero matches. The legacy
 # CLASS_DATA value is inferred curation. This lookup preserves the
 # legacy field with a 12-line constant instead of 763.
-_PRIMARY_ABILITIES: dict[str, list[str]] = {
+_INFERRED_PRIMARY_ABILITIES: dict[str, list[str]] = {
     "barbarian": ["strength"],
     "bard": ["charisma"],
     "cleric": ["wisdom"],
@@ -176,7 +176,15 @@ def extract_classes(pdf_path: str | Path) -> dict[str, Any]:
             # zero 8.9pt Calibri spans except for paladin's "Oath
             # Spells" sidebar and stray body-paragraph fall-throughs).
             first_page_spans = page_spans[pi]
-            classes.append(_build_class_record(name, pi, class_spans, first_page_spans))
+            classes.append(
+                _build_class_record(
+                    name,
+                    pi,
+                    list(range(pi + 1, next_pi + 1)),
+                    class_spans,
+                    first_page_spans,
+                )
+            )
 
     return {"source_pages": "8-55", "classes": classes}
 
@@ -184,6 +192,7 @@ def extract_classes(pdf_path: str | Path) -> dict[str, Any]:
 def _build_class_record(
     name: str,
     pi: int,
+    source_pages: list[int],
     class_spans: list[tuple[str, float, str, tuple]],
     first_page_spans: list[tuple[str, float, str, tuple]],
 ) -> dict[str, Any]:
@@ -193,10 +202,11 @@ def _build_class_record(
         "name": name,
         "simple_name": simple,
         "page": pi + 1,
-        "primary_abilities": _PRIMARY_ABILITIES[simple],
+        "source_pages": source_pages,
+        "primary_abilities": _INFERRED_PRIMARY_ABILITIES[simple],
     }
     record.update(_extract_field_labels(class_spans))
-    features, subclasses = _extract_features_and_subclasses(class_spans, simple)
+    features, subclasses = _extract_features_and_subclasses(class_spans)
     record["features"] = features
     record["subclasses"] = subclasses
     spellcasting = _extract_spellcasting(class_spans, simple)
@@ -329,15 +339,6 @@ _SKILLS_FROM_RE = re.compile(
     r"^Choose\s+(\w+)(?:\s+skills?)?\s+from\s+(.+)$", re.IGNORECASE | re.DOTALL
 )
 
-# Universal headings the SRD prints in every class block but that the
-# legacy CLASS_DATA only lists for cleric (so that owner-resolution in
-# parse_features has at least one definitive owner; the runtime
-# _UNIVERSAL_FEATURES handles the per-class reprints). Match that
-# divergence so the extractor's output is byte-identical with the
-# snapshot.
-_ASI = "Ability Score Improvement"
-_CLASSES_KEEPING_ASI = frozenset({"cleric"})
-
 # Spellcasting ability detection lives in the feature body text — every
 # caster class has a "<Ability> is your spellcasting ability for your
 # <class> spells" sentence in its Spellcasting (or Pact Magic) feature.
@@ -349,15 +350,13 @@ _SPELLCASTING_ABILITY_RE = re.compile(
 
 def _extract_features_and_subclasses(
     class_spans: list[tuple[str, float, str, tuple]],
-    class_simple: str,
 ) -> tuple[list[str], list[str]]:
     """Return ``(features, subclasses)`` derived from 13.9pt headings.
 
     Algorithm: collect every 13.9pt GillSans-SemiBold heading in PDF
     order across the class's page range. The last one is the subclass
-    section heading; the rest are class features. Drop ``Ability Score
-    Improvement`` from the features list for every class except cleric
-    (see ``_CLASSES_KEEPING_ASI``).
+    section heading; the rest are class features. Preserve repeated universal
+    headings such as ``Ability Score Improvement`` for every owning class.
 
     Feature IDs are unqualified (``feature:rage``) — the consumer
     ``parse_classes._qualify_feature_ids()`` rewrites them to
@@ -370,8 +369,6 @@ def _extract_features_and_subclasses(
     if not headings:
         return [], []
     *feature_headings, subclass_heading = headings
-    if class_simple not in _CLASSES_KEEPING_ASI:
-        feature_headings = [h for h in feature_headings if h != _ASI]
     features = [f"feature:{normalize_id(h)}" for h in feature_headings]
     subclasses = [f"subclass:{normalize_id(subclass_heading)}"]
     return features, subclasses

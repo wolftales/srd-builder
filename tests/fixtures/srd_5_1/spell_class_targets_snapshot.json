@@ -32,7 +32,7 @@
       "thunderwave",
       "unseen_servant",
       "animal_messenger",
-      "blindnessdeafness",
+      "blindness_deafness",
       "calm_emotions",
       "detect_thoughts",
       "enhance_ability",
@@ -140,7 +140,7 @@
       "shield_of_faith",
       "aid",
       "augury",
-      "blindnessdeafness",
+      "blindness_deafness",
       "calm_emotions",
       "continual_flame",
       "enhance_ability",
@@ -319,7 +319,7 @@
       "regenerate",
       "reverse_gravity",
       "animal_shapes",
-      "antipathysympathy",
+      "antipathy_sympathy",
       "control_weather",
       "earthquake",
       "feeblemind",
@@ -434,13 +434,13 @@
       "sleep",
       "thunderwave",
       "alter_self",
-      "blindnessdeafness",
+      "blindness_deafness",
       "blur",
       "darkness",
       "darkvision",
       "detect_thoughts",
       "enhance_ability",
-      "enlargereduce",
+      "enlarge_reduce",
       "gust_of_wind",
       "hold_person",
       "invisibility",
@@ -635,13 +635,13 @@
       "alter_self",
       "arcane_lock",
       "arcanists_magic_aura",
-      "blindnessdeafness",
+      "blindness_deafness",
       "blur",
       "continual_flame",
       "darkness",
       "darkvision",
       "detect_thoughts",
-      "enlargereduce",
+      "enlarge_reduce",
       "flaming_sphere",
       "gentle_repose",
       "gust_of_wind",
@@ -771,7 +771,7 @@
       "symbol",
       "teleport",
       "antimagic_field",
-      "antipathysympathy",
+      "antipathy_sympathy",
       "clone",
       "control_weather",
       "demiplane",
@@ -958,7 +958,7 @@
       "druid",
       "ranger"
     ],
-    "blindnessdeafness": [
+    "blindness_deafness": [
       "bard",
       "cleric",
       "sorcerer",
@@ -1860,7 +1860,7 @@
     "animal_shapes": [
       "druid"
     ],
-    "antipathysympathy": [
+    "antipathy_sympathy": [
       "druid",
       "wizard"
     ],
@@ -1959,7 +1959,7 @@
       "warlock",
       "wizard"
     ],
-    "enlargereduce": [
+    "enlarge_reduce": [
       "sorcerer",
       "wizard"
     ],

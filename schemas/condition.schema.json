@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://wolftales.github.io/srd-builder/schemas/condition.schema.json",
-  "version": "3.0.0",
-  "last_modified": "2026-06-19",
-  "title": "SRD 5.1 Condition",
+  "$id": "https://wolftales.github.io/srd-builder/schemas/srd_5_1/condition.schema.json",
+  "version": "3.2.0",
+  "last_modified": "2026-08-18",
+  "title": "SRD 5.1 Condition Record",
   "description": "Game conditions from SRD 5.1 Appendix PH-A (pages 358-359). Conditions are special status effects that affect creature capabilities.",
   "type": "object",
   "required": [
@@ -36,11 +36,13 @@
         "type": "string"
       },
       "uniqueItems": true,
-      "description": "Alternative names or search terms for this condition"
+      "description": "Reserved for source-authored alternative names; not emitted in SRD 5.1",
+      "x-srd-builder-status": "reserved"
     },
     "summary": {
       "type": "string",
-      "description": "One-sentence description for tooltips and previews"
+      "description": "Reserved for a future source-grounded summary pass; not emitted in SRD 5.1",
+      "x-srd-builder-status": "reserved"
     },
     "effects": {
       "type": "array",
@@ -86,13 +88,24 @@
       "minimum": 1,
       "description": "Page number in source PDF"
     },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 2,
+      "uniqueItems": true,
+      "description": "Ordered source pages when the condition spans more than one page"
+    },
     "source": {
       "type": "string",
       "description": "Source document identifier (e.g., 'SRD 5.1')"
     },
     "_meta": {
       "type": "object",
-      "description": "INTERNAL: Builder metadata (timestamps, notes)"
+      "description": "INTERNAL: Builder metadata (timestamps, notes)",
+      "x-srd-builder-status": "internal"
     }
   }
 }

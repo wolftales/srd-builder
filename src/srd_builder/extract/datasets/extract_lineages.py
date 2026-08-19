@@ -266,7 +266,7 @@ def _classify_span(span: dict[str, Any], *, race_seen: bool) -> str:
 # `references_table` field added during finalize so downstream parsers
 # can build cross-references.
 _TRAIT_TABLE_REFERENCES = {
-    "Draconic Ancestry": "draconic_ancestry",
+    "Draconic Ancestry": "table:draconic_ancestry",
 }
 
 

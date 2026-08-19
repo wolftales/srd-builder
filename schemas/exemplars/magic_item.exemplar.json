@@ -3,6 +3,7 @@
   "name": "example name",
   "simple_name": "example",
   "type": "example type",
+  "category": "weapon",
   "rarity": "common",
   "requires_attunement": false,
   "description": [
@@ -14,6 +15,22 @@
     "example aliases"
   ],
   "attunement_requirements": "example attunement_requirements",
+  "effects": [
+    {
+      "kind": "healing",
+      "trigger": "consumed",
+      "options": [
+        {
+          "name": "example name",
+          "rarity": "common",
+          "value": {
+            "formula": "2d4+2",
+            "unit": "hit_points"
+          }
+        }
+      ]
+    }
+  ],
   "summary": "example summary",
   "variant_of": "example variant_of"
 }

@@ -36,6 +36,7 @@
     "example description"
   ],
   "page": 1,
+  "source": "example source",
   "aliases": [
     "example aliases"
   ],
@@ -65,13 +66,12 @@
       "unit": "feet"
     },
     "conditions": [
-      "example"
+      "condition:example"
     ]
   },
   "scaling": {
     "type": "slot",
     "formula": "example formula",
     "base_level": 1
-  },
-  "source": "example source"
+  }
 }

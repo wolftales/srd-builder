@@ -88,7 +88,7 @@ def _parse_standard_condition(
     # Get source page (use first page)
     page = pages[0] if pages else 358
 
-    return {
+    result = {
         "id": f"condition:{simple_name}",
         "name": name,
         "simple_name": simple_name,
@@ -96,6 +96,9 @@ def _parse_standard_condition(
         "source": RULESETS[ruleset]["source_id"],
         "effects": effects,
     }
+    if len(pages) > 1:
+        result["pages"] = pages
+    return result
 
 
 def _parse_exhaustion(
@@ -172,5 +175,7 @@ def _parse_exhaustion(
 
     if special_rules:
         condition_dict["special_rules"] = special_rules
+    if len(pages) > 1:
+        condition_dict["pages"] = pages
 
     return condition_dict

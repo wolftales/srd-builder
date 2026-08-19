@@ -3,17 +3,14 @@
     "source": "SRD_CC_v5.1",
     "ruleset_version": "5.1",
     "game_system": "dnd5e",
-    "schema_version": "2.1.0",
-    "generated_by": "srd-builder v0.38.0"
+    "schema_version": "3.0.0"
   },
   "items": [
     {
       "id": "poison:assassins_blood",
       "name": "Assassin's blood",
       "simple_name": "assassins_blood",
-      "page": [
-        204
-      ],
+      "page": 204,
       "source": "SRD_CC_v5.1",
       "source_table": "poisons",
       "row_index": 0,
@@ -31,16 +28,22 @@
         "average": 6,
         "formula": "1d12",
         "type": "poison",
-        "type_id": "damage:poison"
+        "type_id": "damage:poison",
+        "on_save": "half"
+      },
+      "conditions": [
+        "condition:poisoned"
+      ],
+      "duration": {
+        "value": 24,
+        "unit": "hour"
       }
     },
     {
       "id": "poison:drow_poison",
       "name": "Drow poison",
       "simple_name": "drow_poison",
-      "page": [
-        204
-      ],
+      "page": 204,
       "source": "SRD_CC_v5.1",
       "source_table": "poisons",
       "row_index": 1,
@@ -53,15 +56,20 @@
       "save": {
         "dc": 13,
         "ability": "constitution"
+      },
+      "conditions": [
+        "condition:poisoned"
+      ],
+      "duration": {
+        "value": 1,
+        "unit": "hour"
       }
     },
     {
       "id": "poison:midnight_tears",
       "name": "Midnight tears",
       "simple_name": "midnight_tears",
-      "page": [
-        204
-      ],
+      "page": 204,
       "source": "SRD_CC_v5.1",
       "source_table": "poisons",
       "row_index": 2,
@@ -79,16 +87,15 @@
         "average": 31,
         "formula": "9d6",
         "type": "poison",
-        "type_id": "damage:poison"
+        "type_id": "damage:poison",
+        "on_save": "half"
       }
     },
     {
       "id": "poison:purple_worm_poison",
       "name": "Purple worm poison",
       "simple_name": "purple_worm_poison",
-      "page": [
-        204
-      ],
+      "page": 204,
       "source": "SRD_CC_v5.1",
       "source_table": "poisons",
       "row_index": 3,
@@ -106,16 +113,15 @@
         "average": 42,
         "formula": "12d6",
         "type": "poison",
-        "type_id": "damage:poison"
+        "type_id": "damage:poison",
+        "on_save": "half"
       }
     },
     {
       "id": "poison:wyvern_poison",
       "name": "Wyvern poison",
       "simple_name": "wyvern_poison",
-      "page": [
-        204
-      ],
+      "page": 204,
       "source": "SRD_CC_v5.1",
       "source_table": "poisons",
       "row_index": 4,
@@ -133,7 +139,8 @@
         "average": 24,
         "formula": "7d6",
         "type": "poison",
-        "type_id": "damage:poison"
+        "type_id": "damage:poison",
+        "on_save": "half"
       }
     }
   ]
