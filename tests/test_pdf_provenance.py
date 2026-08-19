@@ -529,14 +529,17 @@ def test_class_progression_truncations_are_real() -> None:
             "_PROGRESSION_FIXES['rogue'][10] override can be dropped."
         )
 
-        # Wizard L20 cell at pi=51: "Signature Spells" — the trailing
-        # "s" is missing from the L20 cell; "Signature Spell"
-        # (singular) extracts. The full plural phrase has zero hits in
-        # the table area (y < 500).
+        # Wizard L20 cell at pi=51 and y≈543: "Signature Spells" — the
+        # trailing "s" is missing from the cell; "Signature Spell"
+        # (singular) extracts. Pin the singular hit as a guard against the
+        # row band drifting, then prove the plural phrase is absent there.
         wizard = doc[51]
+        sig_spell_singular = wizard.search_for("Signature Spell")
+        singular_in_l20 = [h for h in sig_spell_singular if 535 < h.y0 < 550]
+        assert singular_in_l20, "Wizard L20 row band no longer contains 'Signature Spell'"
         sig_spells_plural = wizard.search_for("Signature Spells")
-        table_band = [h for h in sig_spells_plural if h.y0 < 500]
-        assert not table_band, (
+        plural_in_l20 = [h for h in sig_spells_plural if 535 < h.y0 < 550]
+        assert not plural_in_l20, (
             "Wizard L20 'Signature Spells' became extractable in the "
             "table row — _PROGRESSION_FIXES['wizard'][20] override can be dropped."
         )

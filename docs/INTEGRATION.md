@@ -10,7 +10,7 @@ documented compatibility policy. Consumers own application-specific behavior
 and should preserve the imported bundle unchanged.
 
 <!-- AUTO-SYNC:int:bundle-header START -->
-## Bundle Layout (v1.0.1)
+## Bundle Layout (v1.1.0)
 <!-- AUTO-SYNC:int:bundle-header END -->
 
 <!-- AUTO-SYNC:int:bundle-tree START -->
@@ -26,7 +26,7 @@ dist/
     ├── classes.json               # 12    (schema v3.1.0)
     ├── conditions.json            # 15    (schema v3.2.0)
     ├── damage_types.json          # 13    (schema v1.2.0)
-    ├── diseases.json              # 3     (schema v4.2.0)
+    ├── diseases.json              # 3     (schema v4.3.0)
     ├── equipment.json             # 259   (schema v2.5.0)
     ├── features.json              # 245   (schema v4.1.0)
     ├── lineages.json              # 13    (schema v2.2.0)

@@ -74,7 +74,7 @@ Latest build: **1,697 items across 16 datasets** (counts and schema versions are
 | Classes | 12 | 3.1.0 |
 | Weapon Properties | 11 | 1.0.0 |
 | Ability Scores | 6 | 1.0.0 |
-| Diseases | 3 | 4.2.0 |
+| Diseases | 3 | 4.3.0 |
 <!-- AUTO-SYNC:readme:dataset-table END -->
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full pipeline and schema-evolution
@@ -214,7 +214,7 @@ ruff format --check .
 pytest -q
 ```
 
-**Tests:** 885 passing with 11 configured PDF/environment skips. Golden tests live in `tests/test_golden_<dataset>.py` and pin
+**Tests:** 886 passing with 11 configured PDF/environment skips. Golden tests live in `tests/test_golden_<dataset>.py` and pin
 parse + postprocess output against fixtures under `tests/fixtures/srd_5_1/`. PDF-extraction
 provenance reproducer tests live in
 [tests/test_pdf_provenance.py](tests/test_pdf_provenance.py); see
@@ -224,12 +224,12 @@ provenance reproducer tests live in
 
 srd-builder uses two version numbers:
 
-- **Package version** (currently `v1.0.1`; read directly from `pyproject.toml`
+- **Package version** (currently `v1.1.0`; read directly from `pyproject.toml`
   in a source checkout and from package metadata in an installed wheel) — the
   builder release.
 - **Schema version** — each dataset schema in `schemas/*.schema.json` evolves independently
   <!-- AUTO-SYNC:readme:schema-range START -->
-  (currently `1.0.0`–`4.2.0`). Schema versions are written into `dist/srd_5_1/meta.json`
+  (currently `1.0.0`–`4.3.0`). Schema versions are written into `dist/srd_5_1/meta.json`
   <!-- AUTO-SYNC:readme:schema-range END -->
   and each dataset's `_meta.schema_version`.
 
@@ -253,9 +253,11 @@ claim. `0.40.5` corrected those findings, but a recursive serialization audit
 found one escaped Unicode value in a nested schema and an inaccurate array
 formatting example. `0.40.6` corrected that byte-format contract cluster, passed
 the final independent review with no v1 blockers, and is promoted unchanged at
-the consumer-contract level to `1.0.0`. Patch `1.0.1` preserves that stable
-surface while correcting two additive structured-mechanics omissions and one
-PDF extraction-quality test page index.
+the consumer-contract level to `1.0.0`. Exact artifact `1.0.1` is preserved as
+rejected: its data corrections were source-correct, but its PATCH classification
+and disease-schema narrowing violated the ratified contract. Candidate `1.1.0`
+retains those data improvements as an additive MINOR, restores the policy,
+removes the narrowing, and repairs the ineffective Wizard row reproducer.
 
 ## Repository layout
 

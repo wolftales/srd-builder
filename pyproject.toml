@@ -1,6 +1,6 @@
 [project]
 name = "srd-builder"
-version = "1.0.1"
+version = "1.1.0"
 description = "Reproducible pipeline for extracting and normalizing the SRD 5.1 ruleset."
 readme = "README.md"
 requires-python = ">=3.14"

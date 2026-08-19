@@ -10,12 +10,12 @@ This separation means a producer-only version bump leaves `srd_5_1/`
 byte-identical. A report's `bundle_tree_sha256` cryptographically binds its
 producer/run identity to the exact bundle it describes.
 
-## Pre-1.0 status
+## Pre-1.0 history
 
-`srd-builder` is currently pre-1.0. Under semver, pre-1.0 explicitly allows
-breaking changes to ship in any release including PATCH. We retain the
-MAJOR/MINOR/PATCH framework below as the *intended* policy that will become
-strict at v1.0.0, but pre-1.0 the rules carry the following carve-outs:
+Before `1.0.0`, semver allowed breaking changes to ship in any release,
+including PATCH. The project nevertheless retained the MAJOR/MINOR/PATCH
+framework below as its intended policy, with these explicitly documented
+pre-1.0 carve-outs:
 
 1. **Bundle artifact relocations** (e.g. moving `build_report.json` out of the
    bundle directory in v0.38.0) may ship in a MINOR release pre-1.0 with a
@@ -32,7 +32,7 @@ strict at v1.0.0, but pre-1.0 the rules carry the following carve-outs:
 4. **Removing a required schema field** is still MAJOR even pre-1.0. A
    consumer reading the field will get a hard runtime error.
 
-These carve-outs expire at v1.0.0. From v1.0.0 forward, the
+These carve-outs expired at v1.0.0. From v1.0.0 forward, the
 MAJOR/MINOR/PATCH rules below are strict, and the only valid way to ship a
 breaking change is a MAJOR bump.
 
@@ -184,15 +184,13 @@ When a MAJOR change ships, the release notes ([README.md](../README.md),
 MUST include a migration note describing what
 consumers need to change.
 
-### MINOR (`X.Y.0`) — material compatible expansion
+### MINOR (`0.Y.0`) — additive
 
 A consumer that has been working against version `0.Y-1.Z` should NOT need
 code changes when moving to `0.Y.0`. New surface may be available, but
 nothing the consumer was already using is removed or changed.
 
-Package MINOR releases are reserved for intentional new consumer capability,
-not for completing source data that an existing parser or dataset was already
-meant to represent. Examples that fit MINOR:
+Examples that fit MINOR:
 
 - **Adding a new optional property** to a shipped schema. Example: v0.37.2
   adding `proficiency` and `capacity` as optional properties of
@@ -207,28 +205,19 @@ meant to represent. Examples that fit MINOR:
   appears in `meta.json.datasets` and the bundle directory. (Consumers
   iterating over `datasets` will see the new entry; consumers that ignore
   unknown datasets are unaffected.)
-- **Adding a new ruleset profile.** For example, an SRD 5.2.1 bundle may reuse
-  the stable package layout while materially expanding what the producer can
-  build.
 - **Renaming a schema field WHILE keeping the old one as a deprecated
   alias** for at least one MINOR cycle before removing in the next MAJOR.
 
-### PATCH (`X.Y.Z`) — data or parser fix
+### PATCH (`0.0.Z`) — data fix
 
-A consumer moving between PATCH releases sees the same bundle and envelope
-layout. Specific record content may change to correct extraction or parsing
-bugs. When faithfully representing that correction requires new optional
-vocabulary in one existing dataset schema, the package may remain PATCH while
-that dataset's independently versioned schema receives a MINOR bump. This
-narrow case must remain additive: previously valid records stay valid, no
-existing field changes meaning, and no new ruleset profile or dataset appears.
+A consumer that has been working against version `0.0.Z-1` should see
+identical schema shape and identical envelope shape; only the content of
+specific records may change to correct extraction or parsing bugs.
 
 Examples that fit PATCH:
 
 - **Fixing a parser bug** that was dropping data. Records re-appear or
-  fields get populated correctly.
-- **Structuring previously omitted source mechanics** in an existing record,
-  including additive optional schema terms needed only to express that fix.
+  fields get populated correctly; schema is unchanged.
 - **Correcting a cross-reference** that pointed at the wrong target.
 - **Re-running extraction against a corrected source PDF** (`pdf_sha256`
   changes; everything else is regenerated).

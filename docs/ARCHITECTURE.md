@@ -1,7 +1,7 @@
 # SRD-Builder Architecture
 
 <!-- AUTO-SYNC:arch:version START -->
-**Version:** v1.0.1
+**Version:** v1.1.0
 <!-- AUTO-SYNC:arch:version END -->
 **Purpose:** Technical reference documenting design decisions, tooling choices, and lessons learned
 
@@ -12,7 +12,7 @@
 ## Datasets Overview
 
 <!-- AUTO-SYNC:arch:total-line START -->
-SRD-Builder extracts structured JSON datasets from the SRD 5.1 PDF. The v1.0.1 build ships **16 datasets** containing **1,697 items**:
+SRD-Builder extracts structured JSON datasets from the SRD 5.1 PDF. The v1.1.0 build ships **16 datasets** containing **1,697 items**:
 <!-- AUTO-SYNC:arch:total-line END -->
 
 <!-- AUTO-SYNC:arch:overview-table START -->
@@ -22,7 +22,7 @@ SRD-Builder extracts structured JSON datasets from the SRD 5.1 PDF. The v1.0.1 b
 | `classes.json` | 12 | v3.1.0 | Character classes with progression |
 | `conditions.json` | 15 | v3.2.0 | Status conditions (poisoned, stunned, etc.) |
 | `damage_types.json` | 13 | v1.2.0 | Atomic reference: damage type vocabulary |
-| `diseases.json` | 3 | v4.2.0 | Cackle Fever, Sewer Plague, Sight Rot |
+| `diseases.json` | 3 | v4.3.0 | Cackle Fever, Sewer Plague, Sight Rot |
 | `equipment.json` | 259 | v2.5.0 | Weapons, armor, adventuring gear |
 | `features.json` | 245 | v4.1.0 | Class features and lineage traits |
 | `lineages.json` | 13 | v2.2.0 | Races/lineages with traits |
@@ -985,7 +985,7 @@ srd-builder uses **three version numbers** that serve different purposes.
 ### 1. Package Version
 
 **Source of truth:** `pyproject.toml` `[project] version` field
-**Current:** `1.0.1`
+**Current:** `1.1.0`
 **Format:** Semantic versioning (`X.Y.Z`)
 
 **Purpose:** Software release version — tracks the package we produce.
@@ -996,11 +996,8 @@ a wheel. The helper script [scripts/bump_version.py](../scripts/bump_version.py)
 updates `pyproject.toml` and regenerates committed fixtures in one step.
 
 **When it changes:**
-- PATCH (X.Y.Z): Bug fixes, documentation updates, and source-fidelity parser
-  corrections; an affected dataset schema may independently receive an
-  additive MINOR bump when optional vocabulary is needed to express the fix
-- MINOR (X.Y.0): Material compatible expansions such as a new ruleset profile,
-  new entity type/dataset, or broad new consumer capability
+- PATCH (0.X.Z): Bug fixes, documentation updates, non-functional changes
+- MINOR (0.Y.0): New features, new entity types, new optional fields
 - MAJOR (X.0.0): Breaking changes (field renames, type changes, required fields removed)
 
 **Used in:**
@@ -1125,7 +1122,7 @@ When releasing a new version:
 ## Reference Data
 
 <!-- AUTO-SYNC:arch:stats-header START -->
-### Dataset Statistics (v1.0.1)
+### Dataset Statistics (v1.1.0)
 <!-- AUTO-SYNC:arch:stats-header END -->
 
 Live counts come from `dist/srd_5_1/meta.json.datasets`. Snapshot for this revision:

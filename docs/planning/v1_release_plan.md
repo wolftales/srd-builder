@@ -1,6 +1,6 @@
 # srd-builder v1.0 Release Contract
 
-**Status:** `1.0.0` packaged from the ratified contract; `1.0.1` fidelity patch packaged and verified
+**Status:** `1.0.0` ratified; exact `1.0.1` rejected and preserved; corrected `1.1.0` released and tagged
 
 **Release objective:** Publish a trustworthy, documented, stable SRD 5.1
 dataset bundle that a real consumer can import without private knowledge of the

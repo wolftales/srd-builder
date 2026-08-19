@@ -74,7 +74,7 @@ not imply that another dataset changed.
 | `classes.json` | `class.schema.json` | 3.1.0 | `class:` |
 | `conditions.json` | `condition.schema.json` | 3.2.0 | `condition:` |
 | `damage_types.json` | `damage_type.schema.json` | 1.2.0 | `damage:` |
-| `diseases.json` | `disease.schema.json` | 4.2.0 | `disease:` |
+| `diseases.json` | `disease.schema.json` | 4.3.0 | `disease:` |
 | `equipment.json` | `equipment.schema.json` | 2.5.0 | `item:` |
 | `features.json` | `features.schema.json` | 4.1.0 | `feature:` |
 | `lineages.json` | `lineage.schema.json` | 2.2.0 | `lineage:` |

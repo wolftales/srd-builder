@@ -1,7 +1,7 @@
 # v1.0.1 Dataset Review Handoff
 
 **Checkpoint:** 2026-08-19
-**Status:** packaged and locally verified
+**Status:** rejected exact artifact; preserved and superseded by `1.1.0`
 **Scope:** srd-builder-owned SRD datafiles and their producer contract only
 
 ## Exact candidate
@@ -32,20 +32,30 @@ The ratified `1.0.0` baseline remains available as
 - bundle-tree SHA-256:
   `a7564430a928ca6b6222ae45d4571b08d1bc8acf96acb2f5b63af3f590210b62`.
 
-## Intended delta
+## Actual delta
 
 Ten bundle files differ from `1.0.0`. The substantive data changes are:
 
-- `spells.json`: Black Tentacles gains the resolving
-  `condition:restrained` effect;
+- `spells.json`: nine spells gain source-correct condition links: Black
+  Tentacles, Charm Person, Color Spray, Command, Contagion, Entangle, Holy
+  Aura, Sleep, and Telekinesis;
 - `diseases.json`: Cackle Fever gains its structured long-rest recovery check;
 - `schemas/disease.schema.json`: additive `4.2.0` recovery terms; and
 - `index.json`: recomputed relationships for the added spell condition.
 
 The remaining changed files are regenerated envelope, exemplar, README, and
-documentation consequences of those source changes and the clarified package
-PATCH/schema-MINOR policy. The Wizard page correction is test-only and does
-not change bundle class records.
+documentation consequences of those source changes and an invalid attempt to
+weaken the ratified PATCH/schema-MINOR policy. The Wizard page correction is
+test-only, but its exact `1.0.1` row filter still misses the real row at
+`y=543.3`; bundle class records are unchanged.
+
+## Rejection
+
+This exact artifact violates the `1.0.0` compatibility contract: it adds
+optional schema vocabulary in a PATCH and rewrites the policy governing that
+classification. Its disease schema also narrows the previously valid
+`on_failure: {}` shape. Preserve the hashes above as rejected evidence; do not
+ratify, replace, or move the `v1.0.1` tag.
 
 ## Producer evidence
 
@@ -58,10 +68,9 @@ not change bundle class records.
 
 ## Review boundary
 
-Accept or reject this artifact only for producer-owned findings: incorrect or
-missing source data, schema/output disagreement, unresolved references,
-misleading provenance, nondeterminism, unsafe archive shape, or undocumented
-consumer requirements on the stable datafile surface.
+This artifact has been rejected for producer-owned compatibility findings.
+Any later audit should treat the verdict as historical evidence rather than a
+new candidate review.
 
 Do not assign Blackmoor importer, replacement, rollback, runtime/session, or
 consumer-adapter behavior to srd-builder. No PDF-inspection shortcut was used:

@@ -1,36 +1,44 @@
 # srd-builder v1.0.1
 
-**Status:** complete local release artifact (2026-08-19)
+**Status:** rejected exact artifact; preserved as immutable history (2026-08-19)
 
-`1.0.1` is a source-fidelity patch over the ratified `1.0.0` SRD 5.1
-producer contract. It keeps the same archive layout, 16 datasets, 1,697
-records, entity identifiers, and consumer-owned integration boundary.
+`1.0.1` contains source-correct data improvements, but it is not a valid
+release under the compatibility policy ratified with `1.0.0`. Do not promote
+or ratify this exact artifact. Its archive and Git tag remain immutable.
 
 ## Corrections
 
-1. Black Tentacles now emits `condition:restrained`. The generic condition
-   parser no longer treats an `until the spell ends` duration clause as if it
-   negated the condition applied earlier in the same sentence.
+1. The generic spell-condition correction adds nine source-grounded links:
+   Black Tentacles (`restrained`), Charm Person (`charmed`), Color Spray
+   (`blinded`), Command (`prone`), Contagion (`stunned`, alongside its existing
+   `blinded` link), Entangle (`restrained`), Holy Aura (`blinded`), Sleep
+   (`unconscious`), and Telekinesis (`restrained`).
 2. Cackle Fever now emits its complete long-rest recovery check: DC 13
    Constitution, end-of-long-rest repetition, `1d6` reduction of both relevant
    DCs, recovery when the DC reaches zero, and indefinite madness after three
    failed recovery saves.
-3. The Wizard progression extraction-quality reproducer now probes PDF index
-   51, the actual progression page, instead of index 52. This changes the test,
-   not emitted class data.
+3. The Wizard progression extraction-quality reproducer probes PDF index 51,
+   the actual progression page, instead of index 52. The exact `1.0.1` test
+   still uses an incorrect `y < 500` row filter and therefore does not exercise
+   the actual hit at `y=543.3`. Emitted class data is unaffected.
 
 All data corrections flow through the existing extracted prose and generic
 parsers. No visual PDF transcription, record-name override, external data, or
 consumer adapter is involved.
 
-## Compatibility
+## Rejection reason
 
-The package remains a PATCH because these changes complete mechanics in
-existing records and do not add a ruleset profile, dataset, entity type, or
-broad consumer capability. The independently versioned disease schema moves
-from `4.1.0` to additive `4.2.0` to describe optional recovery-check terms.
-Previously valid disease records remain valid. Package `1.1.0` remains
-available for a material compatible expansion such as SRD 5.2.1 support.
+The ratified policy assigns optional schema additions to a package MINOR and
+requires PATCH releases to retain identical schema shape. `1.0.1` added
+disease recovery vocabulary while rewriting that policy to allow the same
+change in a PATCH. A release cannot retroactively weaken the rule used to
+classify itself.
+
+The disease `4.2.0` schema also added `minProperties: 1` to the existing
+`checks[].on_failure` object. Schema `4.1.0` accepted `on_failure: {}` while
+the exact `4.2.0` artifact rejected it, so the change was narrowing rather than
+strictly additive. Both defects are corrected in the subsequent `1.1.0`
+candidate.
 
 ## Exact artifact
 
@@ -55,5 +63,6 @@ The preserved `1.0.0` archive remains byte-identical at SHA-256
 - deterministic release validation passes; and
 - two independent packaging runs produce the archive digest above.
 
-No commit, tag, push, publication, or Blackmoor change is part of this local
-release checkpoint.
+The pushed `v1.0.1` tag identifies this rejected artifact's source checkpoint;
+it must not be moved or silently replaced. No Blackmoor change belongs to this
+producer finding.
