@@ -3,6 +3,48 @@
 Bundle audited: **srd-builder v0.39.1**, SRD 5.1, 1693 items / 16 datasets, as shipped in
 `rulesets/srd_5_1/data/`.
 
+> ## ⚠ LARGELY SUPERSEDED — amended 2026-08-19
+>
+> **This report measured `v0.39.1`. Re-measured against the shipped bundles since, every Tier 1
+> and Tier 2 finding is closed.**
+>
+> | Metric | 0.39.1 | now |
+> | --- | ---: | ---: |
+> | `effects.save.on_success` | 116 half / 1 negates | 32 negates / 35 half |
+> | `spells.effects.conditions` | 0/319 | 46/319 |
+> | `poisons.conditions` / `.duration` / `damage.on_save` | 0 | 9/14, 8/14, 7/7 |
+> | `rules.related_conditions` | 0/167 | 24/168 |
+> | slash-welded spell slugs | 3 | 0 |
+> | names with invisible hyphens (U+00AD) | 6 | 0 |
+> | `diseases.save` present | 2/3 | 3/3 |
+> | monster schema declared properties | 14 (13 undeclared) | 27 (0 undeclared) |
+> | `poison.damage` declared keys | `dice` | `formula`, `average`, `on_save` |
+>
+> **The process ask was also implemented**, across roughly forty fields — every remaining empty
+> field now declares its status (*"Reserved for a future packaged-quantity pass"*, *"Reserved
+> legacy scalar; class progression rows now carry…"*). That was the one recommendation here
+> likely to keep paying, and it is the one I would least want lost in a future rewrite.
+>
+> **`poisons.duration` deserves specific credit**: `{"unit": "hour", "dice": "4d6"}` for
+> `torpor` solves the rolled-span problem with a union shape. That is better than what this
+> report asked for. The consumer is now the limiting factor — Blackmoor's `DurationSpec` counts
+> whole units and cannot yet hold it.
+>
+> **On attribution.** This report landed here as `9cffbe5` on 2026-08-16; `1.0.1` and `1.1.0`
+> both shipped 2026-08-19. That is a sequence, not a proof of cause — the work may have been
+> underway independently, and nothing here establishes otherwise.
+>
+> **Two findings below were wrong**, and they were deliberate design filed as defects:
+> `meta.json.page_index` names 27 source regions and leaves 20 without a `dataset` pointer *on
+> purpose* — it is a coverage statement, so "traps aren't in the bundle" mistook the feature for
+> its absence; and `terminology.aliases` is a vocabulary-drift hook (exactly what a 5.2.1
+> `species → lineage` ingest needs), not a thin rename map. Both were missed because this report
+> was deficit-framed throughout. A companion design review found **45 strengths against 59
+> weaknesses** — a review that only enumerates faults cannot say what to preserve.
+>
+> **Still open:** `rules.related_spells` / `related_features` / `related_tables` / `tags` /
+> `parent_id` (all `0/168`, all marked low-value here) and the `index.json` alias wording.
+
 Everything below was measured against the shipped files, not sampled. Counts are exact.
 
 **How to read the priorities.** Tiers 1–4 are things that are *wrong*: incorrect values,
